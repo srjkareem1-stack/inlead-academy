@@ -10,12 +10,12 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { font-family: 'Inter', sans-serif; }
     .font-serif-cert { font-family: 'Playfair Display', Georgia, serif; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      .cert-wrapper { box-shadow: none !important; border: 8px double #065f46 !important; margin: 0 auto !important; }
+      body { background: white !important; margin: 0; padding: 0; }
+      .print-cert { box-shadow: none !important; margin: 0 auto !important; border-width: 8px !important; }
     }
   </style>
 </head>
@@ -23,829 +23,168 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useMemo } = React;
+    const { useState, useMemo, useEffect } = React;
 
-    // Course Lessons & Assessment Data
-    const PILOT_COURSES = [
-      {
-        id: 'haccp-l1',
-        title: {
-          en: 'HACCP Level 1 — Knowledge Assessment (40 Qs)',
-          ta: 'HACCP நிலை 1 — அறிவு மதிப்பீடு (40 Qs)',
-          hi: 'HACCP स्तर 1 — ज्ञान मूल्यांकन (40 Qs)'
-        },
-        fee: 199,
-        studyMinutes: 30,
-        quizMinutes: 35,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'l2-1',
-            title: {
-              en: '1. Preliminary Tasks, PRPs vs CCPs & Decision Tree',
-              ta: '1. ஆரம்ப பணிகள், PRP vs CCP & Decision Tree',
-              hi: '1. प्रारंभिक कार्य, PRP बनाम CCP और निर्णय वृक्ष'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'Always assemble the multidisciplinary HACCP team and define product scope before drawing the process flow diagram.',
-                'PRPs manage broad environmental conditions, whereas CCPs control specific significant hazards at a defined step.',
-                'Operating limits are set tighter than critical limits to give early warning before a CCP deviation occurs.'
-              ],
-              ta: [
-                'Process flow diagram வரையும் முன் HACCP குழுவை அமைத்து தயாரிப்பு நோக்கத்தை வரையறுக்க வேண்டும்.',
-                'PRP என்பது பொதுவான சுகாதார நிலைமைகள்; CCP என்பது குறிப்பிட்ட அபாயத்தைக் கட்டுப்படுத்தும் படிநிலை.',
-                'Critical limit-ஐ விட Operating limit இறுக்கமாக அமைக்கப்பட வேண்டும்.'
-              ],
-              hi: [
-                'प्रोसेस फ्लो डायग्राम बनाने से पहले HACCP टीम बनाएं और उत्पाद का दायरा तय करें।',
-                'PRP सामान्य वातावरण को नियंत्रित करते हैं, जबकि CCP विशिष्ट खतरों को रोकते हैं।',
-                'ऑपरेटिंग लिमिट को क्रिटिकल लिमिट से सख्त रखा जाता है।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          { q: 'Which option correctly defines the acronym HACCP in food safety management?', a: 'Hazard Analysis and Critical Control Points' },
-          { q: 'How many core principles form the foundation of an international HACCP system?', a: '7 principles' },
-          { q: 'Which of the following is classified as a biological food safety hazard?', a: 'Salmonella bacteria' },
-          { q: 'Which item is an example of a chemical hazard in a commercial kitchen?', a: 'Unlabeled pesticide spray' },
-          { q: 'Which of the following represents a physical hazard during food preparation?', a: 'Metal shavings from a blade' },
-          { q: 'What is the primary purpose of a Critical Control Point (CCP)?', a: 'To prevent, eliminate, or reduce a hazard to a safe level' },
-          { q: 'What is the maximum safe temperature for storing chilled, high-risk foods?', a: '4°C or below' },
-          { q: 'Which temperature range is known as the Temperature Danger Zone for bacterial growth?', a: '5°C to 60°C' },
-          { q: 'What is the minimum safe internal temperature for cooking poultry?', a: '74°C' },
-          { q: 'Which standard temperature should be maintained for deep-frozen food storage?', a: '-18°C or below' },
-          { q: 'What does a Critical Limit represent in a HACCP plan?', a: 'The maximum or minimum value required to control a hazard' },
-          { q: 'What should a food handler do immediately when a CCP critical limit is breached?', a: 'Take corrective action, segregate affected food, and log it' },
-          { q: 'Which step is described by HACCP Principle 4 (Monitoring)?', a: 'Conducting planned observations or measurements at a CCP' },
-          { q: 'Which activity best represents HACCP Principle 6 (Verification)?', a: 'Calibrating thermometers and auditing CCP records regularly' },
-          { q: 'What is required by HACCP Principle 7?', a: 'Record keeping and documentation' },
-          { q: 'What is the minimum recommended time for washing hands with soap and water?', a: '20 seconds' },
-          { q: 'How should raw meat be stored inside a chiller with ready-to-eat foods?', a: 'On the bottom shelf in a covered container' },
-          { q: 'What does the stock rotation rule FIFO stand for?', a: 'First In, First Out' },
-          { q: 'Which color chopping board is standard for preparing raw vegetables?', a: 'Green' },
-          { q: 'What is the correct first-aid practice when a food handler has a minor cut on their hand?', a: 'Cover with a blue waterproof plaster and glove' },
-          { q: 'Which color chopping board is standard for raw red meat?', a: 'Red' },
-          { q: 'Which color chopping board is used for raw fish and seafood?', a: 'Blue' },
-          { q: 'Which color chopping board is typically used for cooked meats?', a: 'Yellow' },
-          { q: 'What is the minimum hot holding temperature for cooked foods during service?', a: '63°C or above' },
-          { q: 'Which of the following is an example of cross-contamination?', a: 'Using the same knife for raw chicken and salad without sanitizing' },
-          { q: 'What does the term "FAT TOM" describe in food safety?', a: 'The 6 conditions that support bacterial growth' },
-          { q: 'In FAT TOM, what does the letter "T" stand for?', a: 'Time and Temperature' },
-          { q: 'Which personal hygiene practice is mandatory before entering a food prep area?', a: 'Wearing a clean uniform, hairnet, and washing hands' },
-          { q: 'Why should jewelry such as rings and watches be removed in the kitchen?', a: 'They harbor bacteria and can become physical hazards' },
-          { q: 'When should food handlers wash their hands?', a: 'Before handling food, after toilet use, and after touching raw food' },
-          { q: 'What is the safest way to thaw frozen meat?', a: 'Inside a chiller at 4°C or below' },
-          { q: 'Which food allergen is among the major recognized allergens?', a: 'Peanuts and tree nuts' },
-          { q: 'Where should cleaning chemicals be stored in a food business?', a: 'In a separate locked area away from food' },
-          { q: 'What is the purpose of food-grade sanitizer after cleaning a surface?', a: 'To reduce microorganisms to a safe level' },
-          { q: 'Which pest control measure helps prevent flying insects from entering a kitchen?', a: 'Air curtains, insectocutors, and closed doors' },
-          { q: 'What should you do if you notice signs of rodent droppings in a dry store?', a: 'Report immediately to the supervisor and initiate pest control' },
-          { q: 'Why are date and time labels required on prepared food containers?', a: 'To track shelf life and prevent serving expired food' },
-          { q: 'What does the stock rotation rule FEFO stand for?', a: 'First Expired, First Out' },
-          { q: 'Which symptom requires a food handler to be excluded from handling food?', a: 'Vomiting, diarrhea, or severe fever' },
-          { q: 'Why is keeping accurate temperature logs important in HACCP Level 1?', a: 'To provide proof of food safety control and support audits' }
-        ].map((item, i) => ({
-          id: `hq${i + 1}`,
-          question: { en: item.q, ta: item.q, hi: item.q },
-          options: {
-            en: [
-              item.a,
-              'Ignore the requirement during busy kitchen service hours',
-              'Rely only on visual appearance and smell of the food',
-              'Skip documentation and wait for the annual inspection'
-            ],
-            ta: [
-              item.a,
-              'Ignore the requirement during busy kitchen service hours',
-              'Rely only on visual appearance and smell of the food',
-              'Skip documentation and wait for the annual inspection'
-            ],
-            hi: [
-              item.a,
-              'Ignore the requirement during busy kitchen service hours',
-              'Rely only on visual appearance and smell of the food',
-              'Skip documentation and wait for the annual inspection'
-            ]
-          },
-          answer: 0
-        }))
-      },
-      {
-        id: 'haccp-l2',
-        title: {
-          en: 'HACCP Level 3 — Validation, TACCP, VACCP & Governance (24 Qs)',
-          ta: 'HACCP நிலை 3 — Validation, TACCP, VACCP (24 Qs)',
-          hi: 'HACCP स्तर 3 — सत्यापन, TACCP, VACCP (24 Qs)'
-        },
-        fee: 299,
-        studyMinutes: 30,
-        quizMinutes: 30,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'l3-1',
-            title: {
-              en: '1. PDCA, TACCP, VACCP & Statistical Verification',
-              ta: '1. PDCA, TACCP, VACCP & புள்ளியியல் சரிபார்ப்பு',
-              hi: '1. PDCA, TACCP, VACCP और सांख्यिकीय सत्यापन'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'TACCP addresses intentional adulteration motivated by ideological or malicious harm; VACCP targets economically motivated food fraud.',
-                'Higher z-value indicates a larger temperature change is needed to alter a microorganism\'s D-value by a factor of 10.',
-                'Combine predictive microbiology models with targeted challenge studies and verified mass-balance mock recalls.'
-              ],
-              ta: [
-                'TACCP என்பது தீய நோக்கத்துடன் செய்யப்படும் உணவு மாசுபாடு; VACCP என்பது பொருளாதார ஆதாயத்திற்கான உணவு மோசடி.',
-                'அதிக z-value என்பது D-value-ஐ 10 மடங்கு மாற்ற அதிக வெப்பநிலை மாற்றம் தேவை என்பதைக் குறிக்கும்.',
-                'Mock recall-ல் mass-balance discrepancy-ஐக் குறைத்து CAPA மூலம் சரிசெய்ய வேண்டும்.'
-              ],
-              hi: [
-                'TACCP दुर्भावनापूर्ण मिलावट से जुड़ा है; VACCP आर्थिक लाभ के लिए खाद्य धोखाधड़ी से जुड़ा है।',
-                'उच्च z-value का अर्थ है D-value को 10 गुना बदलने के लिए बड़े तापमान परिवर्तन की आवश्यकता।',
-                'मॉक रिकॉल में मास-बैलेंस अंतर को CAPA के माध्यम से बंद करना आवश्यक है।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          { q: 'In a HACCP Level 3 management review, which mechanism best connects PDCA (Plan-Do-Check-Act) to food safety system governance?', a: 'Resource allocation, trend-driven reassessment, and executive sign-off on systemic CAPAs' },
-          { q: 'When designing a microbiological validation study for a novel thermal process, which element is essential before running inoculated packs?', a: 'Selecting a validated surrogate organism with equal or greater heat resistance than the target pathogen' },
-          { q: 'Which framework specifically addresses intentional adulteration motivated by ideological or malicious harm?', a: 'TACCP (Threat Assessment and Critical Control Points)' },
-          { q: 'Economically motivated substitution of refined palm oil for extra-virgin olive oil is primarily evaluated under which risk program?', a: 'VACCP and food fraud vulnerability assessment' },
-          { q: 'In a D-value and z-value thermal calculation, what does a higher z-value indicate about a microorganism?', a: 'A larger temperature change is needed to alter its D-value by a factor of 10' },
-          { q: 'Which statistical sampling concept explains why a 3-class attributes plan with n = 5, c = 0 has high consumer risk for low-prevalence pathogens?', a: 'Small sample size yields low statistical power to detect rare contamination' },
-          { q: 'During a HACCP Level 3 allergen risk assessment, which factor most strongly justifies a quantitative threshold review rather than relying solely on cleaning validation?', a: 'Shared lines with unavoidable trace carryover and regulatory reference doses' },
-          { q: 'Which root-cause analysis tool is strongest for separating contributing environmental factors from the primary systemic failure in a recurring CCP drift?', a: 'Fishbone (Ishikawa) diagram paired with verified 5-Whys evidence' },
-          { q: 'In ISO 22000 hazard control architecture, when is a control measure best classified as an oPRP rather than a CCP?', a: 'When measurable action criteria reduce likelihood, but no discrete critical limit separates safe from unsafe' },
-          { q: 'A mock recall test reveals a 2.4% mass-balance discrepancy between issued spices and finished units plus rework. What is the best HACCP Level 3 response?', a: 'Initiate a formal CAPA to close traceability gaps, audit yield formulas, and re-test to target' },
-          { q: 'Which verification metric best evaluates the effectiveness of a Listeria monocytogenes seek-and-destroy program in Zone 2 and Zone 3?', a: 'Positive-rate trends, harborage mapping, and time-to-eradication after vector hits' },
-          { q: 'When performing a quantitative risk ranking (Likelihood x Severity), which practice prevents team bias from under-rating chronic low-consequence hazards?', a: 'Using anchored rubrics with objective definitions and independent pre-scoring' },
-          { q: 'What is the primary technical limitation of using a single end-point temperature probe to validate a batch convection oven?', a: 'It cannot capture spatial cold spots or airflow dead zones across the rack' },
-          { q: 'In supplier assurance for high-risk raw materials, which combination provides the strongest HACCP Level 3 verification?', a: 'Risk-based audits, validated specifications, incoming lab verification, and performance scorecards' },
-          { q: 'Which scenario most clearly requires an immediate HACCP plan reassessment outside the scheduled annual cycle?', a: 'Switching from fresh to frozen IQF fruit that changes thaw time and drip loss' },
-          { q: 'During a HACCP Level 3 data-integrity review, which indicator most strongly suggests retrospective log fabrication?', a: 'Identical rounding patterns, zero variance across shifts, and mismatched shift handoff times' },
-          { q: 'What is the main advantage of combining predictive microbiology models with challenge studies for acidified sauces?', a: 'Models screen worst-case formulations before targeted lab confirmation of boundary conditions' },
-          { q: 'In a foreign-material CCP using X-ray inspection, why must system sensitivity be verified with test pieces placed at multiple positions?', a: 'Belt speed, product overlap, and vertical beam attenuation create blind zones' },
-          { q: 'Which governance practice best prevents alert fatigue in automated CCP monitoring systems?', a: 'Calibrating alarm thresholds to validated limits with tiered escalation and root-cause tuning' },
-          { q: 'When evaluating a chemical hazard such as acrylamide in baked cereal products, which control strategy aligns best with ALARA principles?', a: 'Recipe adjustments, asparaginase or baking-profile optimization, and periodic lab trending' },
-          { q: 'Which audit finding represents a systemic HACCP Level 3 non-conformity rather than an isolated documentation slip?', a: 'Three lines use unvalidated sanitation frequencies despite prior internal audit warnings' },
-          { q: 'In a multi-site HACCP Level 3 program, what is the primary risk of copying a corporate master HACCP plan directly to a new plant?', a: 'Site-specific water chemistry, equipment layouts, and suppliers may invalidate hazards or limits' },
-          { q: 'Which metric is most informative when verifying cleaning-in-place (CIP) effectiveness in closed sanitary piping?', a: 'Trended conductivity, temperature, flow velocity, and rinse-water verification tests' },
-          { q: 'What does a kill-step equivalency claim require when a processor replaces steam pasteurization with high-pressure processing (HPP)?', a: 'Equivalent log reduction of pertinent pathogens under worst-case product parameters' }
-        ].map((item, i) => ({
-          id: `l3q${i + 1}`,
-          question: { en: item.q, ta: item.q, hi: item.q },
-          options: {
-            en: [
-              item.a,
-              'Assume prior year validation applies unchanged to all new suppliers',
-              'Disable automated alerts permanently to avoid operator interruptions',
-              'Replace environmental monitoring with annual visual walkthroughs'
-            ],
-            ta: [
-              item.a,
-              'Assume prior year validation applies unchanged to all new suppliers',
-              'Disable automated alerts permanently to avoid operator interruptions',
-              'Replace environmental monitoring with annual visual walkthroughs'
-            ],
-            hi: [
-              item.a,
-              'Assume prior year validation applies unchanged to all new suppliers',
-              'Disable automated alerts permanently to avoid operator interruptions',
-              'Replace environmental monitoring with annual visual walkthroughs'
-            ]
-          },
-          answer: 0
-        }))
-      },
-      {
-        id: 'haccp-l4',
-        title: {
-          en: 'HACCP Level 4 — Culture, QMRA & Crisis Governance (40 Qs)',
-          ta: 'HACCP நிலை 4 — Culture, QMRA & Crisis Governance (40 Qs)',
-          hi: 'HACCP स्तर 4 — संस्कृति, QMRA और संकट प्रबंधन (40 Qs)'
-        },
-        fee: 349,
-        studyMinutes: 30,
-        quizMinutes: 40,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'l4-1',
-            title: {
-              en: '1. Enterprise Culture, FSO/PC & QMRA Modeling',
-              ta: '1. நிறுவன கலாச்சாரம், FSO/PC & QMRA',
-              hi: '1. खाद्य सुरक्षा संस्कृति, FSO/PC और QMRA'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'A mature food safety culture empowers operators to halt lines for subtle anomalies without fear of reprisal.',
-                'Under Codex principles, a Performance Criterion (PC) defines the required change in hazard level at a specific step to meet the Food Safety Objective (FSO).',
-                'Monte Carlo simulations propagate parameter distributions in QMRA to estimate illness probability and uncertainty.'
-              ],
-              ta: [
-                'முதிர்ச்சியடைந்த உணவுப் பாதுகாப்பு கலாச்சாரத்தில் ஊழியர்கள் பயமின்றி லைனை நிறுத்தி அபாயத்தைத் தெரிவிப்பார்கள்.',
-                'FSO-ஐ அடைய ஒரு குறிப்பிட்ட படிநிலையில் தேவையான மாற்றத்தை PC வரையறுக்கிறது.',
-                'QMRA-இல் Monte Carlo simulation மூலம் நோய் அபாய நிகழ்தகவு கணக்கிடப்படுகிறது.'
-              ],
-              hi: [
-                'परिपक्व खाद्य सुरक्षा संस्कृति में ऑपरेटर बिना किसी डर के लाइन रोक सकते हैं।',
-                'FSO को पूरा करने के लिए आवश्यक परिवर्तन को PC परिभाषित करता है।',
-                'QMRA में मोंटे कार्लो सिमुलेशन बीमारी की संभावना और अनिश्चितता का अनुमान लगाता है।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          { q: 'At HACCP Level 4, which indicator most reliably signals a mature food safety culture across an enterprise?', a: 'Operators halt lines for subtle anomalies without fear of reprisal' },
-          { q: 'When establishing a Food Safety Objective (FSO) under Codex principles, how does it relate to a Performance Criterion (PC)?', a: 'PC defines the required change in hazard level at a specific step to meet the FSO' },
-          { q: 'In Quantitative Microbial Risk Assessment (QMRA), what is the primary purpose of a Monte Carlo simulation?', a: 'Propagate parameter distributions to estimate illness probability and uncertainty' },
-          { q: 'Which governance mechanism best resolves a conflict between a regional regulatory mandate and a stricter corporate HACCP standard?', a: 'Enforce the stricter requirement unless it legally violates local law' },
-          { q: 'A multi-site processor evaluates a novel ohmic heating system. Which validation design best defends equivalence to conventional retort sterilization?', a: 'Cold-spot mapping plus inoculated surrogate packs across worst-case conductivity' },
-          { q: 'During an enterprise TACCP review, which vulnerability warrants the highest executive mitigation priority?', a: 'Unrestricted bulk tanker access to potable water storage with insider collusion' },
-          { q: 'Which analytical strategy most strengthens a VACCP program for high-value botanical extracts?', a: 'Non-targeted chemical fingerprinting paired with isotope ratio verification' },
-          { q: 'In a global recall command center, what is the primary advantage of EPCIS-aligned serialized traceability?', a: 'Rapidly isolating affected shipments across tiers by event and location' },
-          { q: 'Which statistical finding most justifies reopening a validated CCP critical limit?', a: 'CpK drops below threshold due to irreversible equipment wear despite calibration' },
-          { q: 'When evaluating emerging hazards via horizon scanning, which signal best justifies a formal pre-emptive CAPA?', a: 'Repeated multi-region alerts linking a shared ingredient to a novel toxin' },
-          { q: 'In a Bayesian update of an environmental monitoring program, what happens when 120 consecutive Zone 1 swabs are negative?', a: 'Posterior risk decreases modestly, bounded by sampling sensitivity limits' },
-          { q: 'Which practice best prevents data-integrity tampering in automated CCP historian archives?', a: 'Immutable WORM storage with role segregation and signed annotations' },
-          { q: 'A co-manufacturer produces a private-label RTE meal under your HACCP governance. Which audit approach is strongest?', a: 'Unannounced risk-based audits plus mass-balance and retained-sample checks' },
-          { q: 'In a fault-tree analysis (FTA) of an allergen cross-contact event, what does an OR gate represent?', a: 'Any single contributory event is sufficient to trigger the top event' },
-          { q: 'Which metric best evaluates the effectiveness of a CAPA targeting recurring CCP sensor drift?', a: 'Sustained reduction in out-of-tolerance drift events across multiple cycles' },
-          { q: 'When integrating HACCP with a business continuity plan (BCP), which scenario requires pre-approved alternate-kill protocols?', a: 'Regional steam-boiler outage affecting primary pasteurization lines' },
-          { q: 'What is the primary limitation of using a single published log-reduction claim when adopting a new antimicrobial intervention?', a: 'Matrix effects, pH, aw, and strain variability may reduce real-world lethality' },
-          { q: 'In an executive HACCP Level 4 reassessment, which portfolio change triggers a mandatory cross-plant hazard review?', a: 'Acquiring a contract packager sharing common raw-nut silos' },
-          { q: 'Which verification design best distinguishes random measurement noise from true CCP process shift?', a: 'Western Electric / Nelson run rules on calibrated control charts' },
-          { q: 'During a cross-border incident involving an undeclared allergen, which communication priority comes first at Level 4?', a: 'Issue accurate hazard alerts, lot boundaries, and regulator notifications' },
-          { q: 'Which factor most complicates equivalence comparisons between thermal pasteurization and pulsed electric fields (PEF)?', a: 'Sub-lethal injury and recovery dynamics of target microorganisms' },
-          { q: 'In a multi-tier supply network, what is the strongest indicator of upstream shadow subcontracting risk?', a: 'Volume spikes exceeding declared capacity with unexplained transit hops' },
-          { q: 'When designing a microbiological challenge study for a chilled acidified sauce, why is selecting the worst-case cocktail critical?', a: 'Captures strain-level acid and preservative tolerance across pathogens' },
-          { q: 'Which audit sampling approach best evaluates systemic HACCP effectiveness across 15 sister plants?', a: 'Stratified risk-based sampling weighting hazard severity and past drift' },
-          { q: 'In a HACCP Level 4 review of chemical residues, what is the primary role of a toxicological Health-Based Guidance Value (HBGV)?', a: 'Anchor chronic exposure limits using uncertainty factors from NOAEL/BMDL' },
-          { q: 'Which practice best safeguards HACCP decision integrity during rapid product-reformulation sprints?', a: 'Stage-gate HACCP sign-off before releasing pilot batches to lines' },
-          { q: 'When evaluating a false-reject rate spike on an X-ray CCP, what is the strongest Level 4 diagnostic step?', a: 'Analyze reject images, density profiles, and belt vibration before tuning' },
-          { q: 'Which element is most essential when calibrating a dose-response model for an enteric virus in a QMRA?', a: 'Accounting for host immunity, matrix shielding, and low-dose infectivity' },
-          { q: 'Which organizational structure best prevents regulatory blind spots in a multinational HACCP program?', a: 'Centralized methodology paired with local regulatory-intelligence leads' },
-          { q: 'In a post-incident lessons-learned review, why is human error insufficient as a final root cause at Level 4?', a: 'It fails to address latent interface, workload, or system-design flaws' },
-          { q: 'Which validation pitfall most commonly invalidates shelf-life modeling for modified-atmosphere packaged (MAP) meats?', a: 'Ignoring temperature abuse profiles and competing flora suppression' },
-          { q: 'What is the strongest justification for retaining an oPRP rather than elevating it to a CCP after a corporate review?', a: 'Control relies on probabilistic multi-barrier reduction without a single kill limit' },
-          { q: 'Which metric best measures the resilience of a dual-sourced critical ingredient strategy under a HACCP lens?', a: 'Qualified alternate-site capacity with verified equivalence and rapid cutover' },
-          { q: 'During a HACCP Level 4 review of allergen cleaning validation, which approach best handles low-level carryover?', a: 'Combine worst-case soil testing, recovery-adjusted swabs, and VITAL/threshold review' },
-          { q: 'Which governance practice most effectively curbs metric gaming in plant-level food safety scorecards?', a: 'Pair lagging incident rates with independent leading & audit-quality checks' },
-          { q: 'When evaluating a predictive growth model for Listeria in a new RTE formulation, what must be confirmed first?', a: 'Model applicability domain covers the product pH, aw, preservatives, and temp' },
-          { q: 'Which indicator most strongly suggests a systemic breakdown in HACCP verification rather than an isolated lapse?', a: 'Unreviewed charts across multiple shifts with overdue calibrations and repeat NCRs' },
-          { q: 'In a multi-site HACCP Level 4 program, what is the primary value of a red-team mock recall exercise?', a: 'Stress-tests assumptions, blind spots, and decision speed under adversarial scenarios' },
-          { q: 'Which condition most warrants integrating dynamic risk-based inspection into a HACCP Level 4 oversight model?', a: 'Streaming telemetry, supplier alerts, and historical drift inform inspection cadence' },
-          { q: 'At HACCP Level 4, which outcome best proves that management-review decisions actually improved food safety?', a: 'Verified closure of systemic risks and lower post-change defect rates' }
-        ].map((item, i) => ({
-          id: `l4q${i + 1}`,
-          question: { en: item.q, ta: item.q, hi: item.q },
-          options: {
-            en: [
-              item.a,
-              'Treat isolated plant incidents as unavoidable human error without system review',
-              'Maintain editable spreadsheets without access control or audit trails',
-              'Apply corporate averages uniformly without considering local risks'
-            ],
-            ta: [
-              item.a,
-              'Treat isolated plant incidents as unavoidable human error without system review',
-              'Maintain editable spreadsheets without access control or audit trails',
-              'Apply corporate averages uniformly without considering local risks'
-            ],
-            hi: [
-              item.a,
-              'Treat isolated plant incidents as unavoidable human error without system review',
-              'Maintain editable spreadsheets without access control or audit trails',
-              'Apply corporate averages uniformly without considering local risks'
-            ]
-          },
-          answer: 0
-        }))
-      },
-      {
-        id: 'haccp-l5',
-        title: {
-          en: 'HACCP Level 5 — Autonomous CCP, WGS & Board Risk (40 Qs)',
-          ta: 'HACCP நிலை 5 — Autonomous CCP, WGS & Board Risk (40 Qs)',
-          hi: 'HACCP स्तर 5 — स्वायत्त CCP, WGS और बोर्ड जोखिम (40 Qs)'
-        },
-        fee: 399,
-        studyMinutes: 30,
-        quizMinutes: 45,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'l5-1',
-            title: {
-              en: '1. Autonomous CCP Governance, WGS & Sovereign Resilience',
-              ta: '1. Autonomous CCP, WGS & Board Risk Appetite',
-              hi: '1. स्वायत्त CCP, WGS और बोर्ड जोखिम प्रबंधन'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'AI-controlled CCPs require bounded model envelopes, deterministic fallback kills, and signed drift audits.',
-                'Whole-genome sequencing (WGS) using cgMLST allele clustering links patient, product, and persistent plant strains.',
-                'Board-level food safety risk appetite demands zero tolerance for unmitigated acute lethality paired with quantitative bounds for chronic drifts.'
-              ],
-              ta: [
-                'AI-கட்டுப்படுத்தப்பட்ட CCP-களுக்கு bounded model envelopes மற்றும் fallback kills அவசியம்.',
-                'WGS cgMLST allele clustering மூலம் நோயாளி மற்றும் ஆலை பாக்டீரியா தொடர்பு உறுதி செய்யப்படுகிறது.',
-                'கடுமையான உயிரிழப்பு அபாயங்களுக்கு Zero Tolerance கொள்கை கடைப்பிடிக்கப்பட வேண்டும்.'
-              ],
-              hi: [
-                'AI-नियंत्रित CCP के लिए बाउंडेड मॉडल एनवेलप और फॉलबैक किल्स आवश्यक हैं।',
-                'WGS cgMLST एलील क्लस्टरिंग से प्रकोप और प्लांट स्ट्रेन का संबंध पता चलता है।',
-                'गंभीर खतरों के लिए बोर्ड स्तर पर शून्य सहनशीलता (Zero Tolerance) आवश्यक है।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          { q: 'At HACCP Level 5, which mechanism best governs an autonomous AI-controlled CCP that dynamically adjusts pasteurization hold time based on real-time viscosity telemetry?', a: 'Bounded model envelopes with deterministic fallback kills and signed drift audits' },
-          { q: 'During a multi-country listeriosis outbreak, which whole-genome sequencing (WGS) finding most strongly supports a HACCP Level 5 reassessment of a shared slicing line?', a: 'Tightly clustered cgMLST allele differences across patient, product, and persistent plant strains' },
-          { q: 'When calibrating board-level Food Safety Risk Appetite under HACCP Level 5, how should severe acute hazards be treated relative to chronic economic tolerances?', a: 'Zero tolerance for unmitigated acute lethality, paired with explicit quantitative bounds for chronic drifts' },
-          { q: 'A climate-coupled HACCP Level 5 review evaluates marine biotoxins in bivalves under warming ocean regimes. Which modeling approach best captures compounding shifts?', a: 'Coupled oceanographic-bloom ensembles feeding depuration clearance kinetics' },
-          { q: 'In sovereign supply-chain resilience for a critical enzyme used in cheese ripening, which strategy best satisfies HACCP Level 5 equivalence?', a: 'Pre-qualified multi-region synthesis sites with blind ring-trial activity validation' },
-          { q: 'Which verification design best detects subtle biofilm maturation inside complex membrane-filtration modules before permeate contamination occurs?', a: 'Differential transmembrane pressure trending paired with metagenomic retentate profiling' },
-          { q: 'When negotiating equivalence agreements between two national competent authorities, what is the decisive technical criterion under Codex principles?', a: 'Demonstrating that the exporting system achieves the importing country appropriate level of protection' },
-          { q: 'In an enterprise digital-twin HACCP simulation, which failure mode most commonly produces false confidence in CCP headroom?', a: 'Uncalibrated boundary conditions for extreme fouling and sensor lag' },
-          { q: 'Which governance control best mitigates algorithmic bias in computer-vision foreign-material sorters across diverse packaging films?', a: 'Stratified adversarial training sets with per-film false-negative auditing' },
-          { q: 'At HACCP Level 5, what justifies elevating a cross-enterprise mycotoxin program from supplier QA to a board-mandated strategic risk?', a: 'Climate-driven co-occurrence of aflatoxins and fumonisins across core grain basins' },
-          { q: 'Which analytical limitation must be explicitly bounded when deploying untargeted high-resolution mass spectrometry for VACCP screening?', a: 'Matrix-dependent ionization suppression and false-positive novel feature flagging' },
-          { q: 'In a multi-tier HACCP Level 5 network, how should epistemic uncertainty be separated from aleatory variability in a pathogen risk model?', a: 'Use outer loops for knowledge gaps and inner loops for natural batch-to-batch spread' },
-          { q: 'A precision-fermentation ingredient enters a HACCP Level 5 portfolio. Which hazard category requires the most novel hazard-analysis scrutiny?', a: 'Residual host-cell DNA, unintended metabolites, and novel allergenicity cross-reactivity' },
-          { q: 'Which verification protocol best tests graceful degradation of a HACCP system during a cyber-induced MES outage?', a: 'Scheduled dark-mode drills verifying manual hold authority, paper logs, and kill continuity' },
-          { q: 'When evaluating antimicrobial packaging films via challenge studies, why is boundary-condition stress testing essential at Level 5?', a: 'Film release kinetics shift under condensation, headspace oxygen, and temperature abuse' },
-          { q: 'In a global HACCP Level 5 recall simulation, which metric most accurately reflects containment precision rather than speed alone?', a: 'Ratio of recalled affected units to total units quarantined, paired with time-to-trace' },
-          { q: 'Which practice most strengthens ethical whistleblowing integrity inside a HACCP Level 5 food safety culture?', a: 'Protected anonymous channels with independent investigation and non-retaliation audits' },
-          { q: 'When integrating HACCP with circular-economy upcycling of spent brewer grain, which hazard requires structured validation?', a: 'Concentrated mycotoxins, drying-induced Maillard contaminants, and spore outgrowth' },
-          { q: 'Which statistical method best detects gradual, multi-sensor drift across a continuous UHT array before any single probe hits a critical limit?', a: 'Multivariate control charting such as Hotelling T-squared or EWMA residuals' },
-          { q: 'At HACCP Level 5, how should a company reconcile divergent national thresholds for a processing aid when exporting a single SKU?', a: 'Map market-specific tolerances to dynamic labeling/formulation gates and block non-compliant routing' },
-          { q: 'Which finding most strongly invalidates a zero-defect claim for a novel cold-plasma surface treatment on fresh produce?', a: 'Shadowing in stem cavities and unequal inactivation across surface roughness' },
-          { q: 'In a TACCP Level 5 insider-threat assessment, which access-control design most reduces collusion risk at bulk liquid receiving?', a: 'Dual-custody verification, tamper-evident seal telemetry, and segregated chemical-tank manifolds' },
-          { q: 'Which limitation is most critical when interpreting shotgun metagenomics as a standalone HACCP CCP verification tool?', a: 'DNA detection cannot reliably distinguish viable pathogens from dead cells or define kill limits' },
-          { q: 'During an M&A due-diligence review of a specialty dairy processor, which HACCP Level 5 red flag merits deal-contingent remediation?', a: 'Unvalidated phage-control regimes masking chronic bacteriophage lysis failures' },
-          { q: 'In a HACCP Level 5 quantitative trade-off analysis, which outcome illustrates a risk-risk transfer during reformulation?', a: 'Cutting sodium to meet health targets while raising Listeria outgrowth probability without hurdles' },
-          { q: 'Which audit-governance practice best prevents check-the-box complacency in third-party GFSI certification across 30 plants?', a: 'Independent shadow audits comparing CB findings against unannounced internal mass-balance checks' },
-          { q: 'When evaluating microplastics and nanoplastics in a HACCP Level 5 hazard review, what is the most defensible posture?', a: 'Track emerging toxicology, control equipment shedding, and avoid premature unvalidated CCP claims' },
-          { q: 'Which design feature best protects automated CCP decision engines against adversarial sensor spoofing?', a: 'Cryptographically signed telemetry, cross-sensor plausibility checks, and physical interlocks' },
-          { q: 'In a HACCP Level 5 review of cold-chain IoT excursions, what justifies dispositioning a shipment via kinetic modeling rather than automatic destruction?', a: 'Pre-validated integration of time-temperature history, hurdle margins, and no critical breach' },
-          { q: 'Which indicator best signals that an enterprise HACCP Level 5 program has achieved true adaptive capacity?', a: 'Rapidly re-validating controls and re-routing supply after novel disruptions without NCR backlogs' },
-          { q: 'When assessing PFAS or persistent chemical contaminants in an enterprise HACCP Level 5 review, which control hierarchy is strongest?', a: 'Source elimination and specification gating, backed by targeted analytical verification' },
-          { q: 'Which element is most essential when integrating a HACCP Level 5 plan with ESG scope-3 supplier disclosures?', a: 'Ensuring regenerative or low-input sourcing changes undergo formal hazard reassessment' },
-          { q: 'In a multi-site HACCP Level 5 verification program, what is the primary value of blind proficiency testing across internal labs?', a: 'Detects systematic bias, recovery drift, and inter-lab divergence before false releases occur' },
-          { q: 'Which factor most complicates HACCP Level 5 hazard analysis for cultivated (cell-based) meat bioreactors?', a: 'Endotoxin accumulation, media-component carryover, and aseptic media-hold failures' },
-          { q: 'When a corporate HACCP Level 5 steering committee reviews near-miss reports, which pattern signals normalization of deviance?', a: 'Repeated minor bypasses of interlocks or delays in calibration rationalized as routine' },
-          { q: 'Which cryptographic or architectural design best supports cross-border HACCP attestation without exposing proprietary recipes?', a: 'Selective-disclosure verifiable credentials anchored to verified CCP summaries' },
-          { q: 'In a HACCP Level 5 stress test of allergen cross-contact, which scenario exposes the highest residual-risk blind spot?', a: 'Shared condensate lines and CIP return headers linking allergen and non-allergen zones' },
-          { q: 'Which decision rule best governs transitioning a newly validated predictive shelf-life model into live HACCP Level 5 release gating?', a: 'Shadow-mode validation across seasonal lots plus independent statistical sign-off' },
-          { q: 'At HACCP Level 5, which board-reporting structure best aligns incentives between commercial growth and food-safety assurance?', a: 'Dual-reported safety KPIs to the audit/risk committee with veto authority on launches' },
-          { q: 'When closing a multi-year HACCP Level 5 program review, which synthesis best demonstrates mature stewardship?', a: 'Linking verified hazard-reduction trends, updated validation boundaries, and residual-risk budgets' }
-        ].map((item, i) => ({
-          id: `l5q${i + 1}`,
-          question: { en: item.q, ta: item.q, hi: item.q },
-          options: {
-            en: [
-              item.a,
-              'Grant unrestricted AI autonomy to adjust CCP limits without human or physical interlocks',
-              'Accept single unverified supplier attestations for global sovereign resilience',
-              'Prioritize quarterly margin targets over acute lethality risk bounds'
-            ],
-            ta: [
-              item.a,
-              'Grant unrestricted AI autonomy to adjust CCP limits without human or physical interlocks',
-              'Accept single unverified supplier attestations for global sovereign resilience',
-              'Prioritize quarterly margin targets over acute lethality risk bounds'
-            ],
-            hi: [
-              item.a,
-              'Grant unrestricted AI autonomy to adjust CCP limits without human or physical interlocks',
-              'Accept single unverified supplier attestations for global sovereign resilience',
-              'Prioritize quarterly margin targets over acute lethality risk bounds'
-            ]
-          },
-          answer: 0
-        }))
-      },
-      {
-        id: 'basic-catering',
-        title: {
-          en: 'Basic Catering & Kitchen Hygiene',
-          ta: 'அடிப்படை கேட்டரிங் & சமையலறை சுகாதாரம்',
-          hi: 'बेसिक कैटरिंग और किचन स्वच्छता'
-        },
-        fee: 149,
-        studyMinutes: 30,
-        quizMinutes: 20,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'c1',
-            title: {
-              en: '1. Personal Hygiene & Handwashing',
-              ta: '1. தனிநபர் சுகாதாரம் மற்றும் கை கழுவுதல்',
-              hi: '1. व्यक्तिगत स्वच्छता और हाथ धोना'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'Wash hands for at least 20 seconds with soap and water before handling food, after using the toilet, and after touching raw meat.',
-                'Always wear clean uniforms, hairnets, and keep fingernails short and unpolished.',
-                'Cover cuts with a waterproof bright-colored (blue) bandage and disposable gloves.'
-              ],
-              ta: [
-                'உணவைக் கையாள்வதற்கு முன்பும், கழிப்பறை பயன்படுத்திய பின்பும் குறைந்தது 20 வினாடிகள் சோப்பு போட்டு கை கழுவ வேண்டும்.',
-                'சுத்தமான சீருடை, ஹேர்நெட் அணிய வேண்டும்; நகங்களைச் சுத்தமாக வெட்டி வைத்திருக்க வேண்டும்.',
-                'காயங்களை நீல நிற நீர்ப்புகா பேண்டேஜ் மற்றும் கையுறைகளால் மூட வேண்டும்.'
-              ],
-              hi: [
-                'भोजन छूने से पहले और शौचालय के बाद कम से कम 20 सेकंड तक साबुन से हाथ धोएं।',
-                'साफ वर्दी, हेयरनेट पहनें और नाखून छोटे रखें।',
-                'घावों को वाटरप्रूफ नीली पट्टी और दस्तानों से ढकें।'
-              ]
-            }
-          },
-          {
-            id: 'c2',
-            title: {
-              en: '2. Cross-Contamination & Color Coding',
-              ta: '2. குறுக்கு மாசுபாடு & நிறக் குறியீடு (Color Coding)',
-              hi: '2. परस्पर संदूषण और कलर कोडिंग'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'Color-coded chopping boards: Green (Vegetables), Red (Raw Meat), Blue (Seafood), Yellow (Cooked Meat), White (Dairy/Bakery).',
-                'Store raw items on the bottom shelves and ready-to-eat foods on top shelves inside chillers.',
-                'Follow FIFO (First In, First Out) and label all stored food with date and time.'
-              ],
-              ta: [
-                'நிறக் குறியீடு பலகைகள்: பச்சை (காய்கறிகள்), சிவப்பு (பச்சை இறைச்சி), நீலம் (கடல் உணவு), மஞ்சள் (சமைத்த இறைச்சி), வெள்ளை (பால்/பேக்கரி).',
-                'குளிர்சாதனப் பெட்டியில் சமைத்த உணவை மேலேயும், பச்சை இறைச்சியைக் கீழேயும் வைக்கவும்.',
-                'FIFO (முதலில் வந்தது முதலில் செல்லும்) முறையைப் பின்பற்றவும்.'
-              ],
-              hi: [
-                'कलर कोडिंग बोर्ड: हरा (सब्जी), लाल (कच्चा मांस), नीला (सीफूड), पीला (पका मांस), सफेद (डेयरी/बेकरी)।',
-                'चिलर में पका हुआ खाना ऊपर और कच्चा मांस नीचे रखें।',
-                'FIFO (First In, First Out) नियम का पालन करें।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          {
-            id: 'cq1',
-            question: { en: 'Which color chopping board is used for raw vegetables?', ta: 'பச்சை காய்கறிகளுக்கு எந்த நிற வெட்டுப் பலகை பயன்படுத்தப்படுகிறது?', hi: 'कच्ची सब्जियों के लिए किस रंग के चॉपिंग बोर्ड का उपयोग होता है?' },
-            options: { en: ['Red', 'Green', 'Blue', 'Yellow'], ta: ['சிவப்பு', 'பச்சை', 'நீலம்', 'மஞ்சள்'], hi: ['लाल', 'हरा', 'नीला', 'पीला'] },
-            answer: 1
-          },
-          {
-            id: 'cq2',
-            question: { en: 'How long should hands be washed with soap and water?', ta: 'சோப்பு மற்றும் தண்ணீரில் எத்தனை நேரம் கை கழுவ வேண்டும்?', hi: 'साबुन और पानी से हाथ कितनी देर धोने चाहिए?' },
-            options: { en: ['5 seconds', '10 seconds', 'At least 20 seconds', '2 seconds'], ta: ['5 வினாடிகள்', '10 வினாடிகள்', 'குறைந்தது 20 வினாடிகள்', '2 வினாடிகள்'], hi: ['5 सेकंड', '10 सेकंड', 'कम से कम 20 सेकंड', '2 सेकंड'] },
-            answer: 2
-          },
-          {
-            id: 'cq3',
-            question: { en: 'What does FIFO stand for?', ta: 'FIFO என்பதன் விரிவாக்கம் என்ன?', hi: 'FIFO का पूरा नाम क्या है?' },
-            options: { en: ['First In, First Out', 'Fast In, Fast Out', 'Food In, Food Out', 'Freezer In, Freezer Out'], ta: ['First In, First Out', 'Fast In, Fast Out', 'Food In, Food Out', 'Freezer In, Freezer Out'], hi: ['First In, First Out', 'Fast In, Fast Out', 'Food In, Food Out', 'Freezer In, Freezer Out'] },
-            answer: 0
-          }
-        ]
-      },
-      {
-        id: 'food-micro',
-        title: {
-          en: 'Food Microbiology & Pathogens',
-          ta: 'உணவு நுண்ணுயிரியல் & நோய்க்கிருமிகள்',
-          hi: 'फूड माइक्रोबायोलॉजी और रोगाणु'
-        },
-        fee: 199,
-        studyMinutes: 30,
-        quizMinutes: 20,
-        passMark: 70,
-        razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-        lessons: [
-          {
-            id: 'm1',
-            title: {
-              en: '1. FAT TOM & Bacterial Growth',
-              ta: '1. FAT TOM மற்றும் பாக்டீரியா வளர்ச்சி',
-              hi: '1. FAT TOM और बैक्टीरिया की वृद्धि'
-            },
-            duration: '15 min read',
-            content: {
-              en: [
-                'Bacteria need 6 conditions to grow (FAT TOM): Food, Acidity, Time, Temperature, Oxygen, Moisture.',
-                'The Temperature Danger Zone is 5°C to 60°C — bacteria multiply fastest in this range.',
-                'Keep food out of the Danger Zone by maintaining cold foods ≤ 4°C and hot foods ≥ 63°C.'
-              ],
-              ta: [
-                'பாக்டீரியா வளர 6 காரணிகள் தேவை (FAT TOM): உணவு, அமிலத்தன்மை, நேரம், வெப்பநிலை, ஆக்சிஜன், ஈரப்பதம்.',
-                'ஆபத்தான வெப்பநிலை மண்டலம் (Danger Zone) 5°C முதல் 60°C வரை ஆகும்.',
-                'குளிர் உணவை ≤ 4°C ஆகவும், சூடான உணவை ≥ 63°C ஆகவும் பராமரிக்க வேண்டும்.'
-              ],
-              hi: [
-                'बैक्टीरिया के बढ़ने के लिए 6 कारक (FAT TOM): भोजन, अम्लता, समय, तापमान, ऑक्सीजन, नमी।',
-                'खतरनाक तापमान क्षेत्र (Danger Zone) 5°C से 60°C तक है।',
-                'ठंडे भोजन को ≤ 4°C और गर्म भोजन को ≥ 63°C पर रखें।'
-              ]
-            }
-          }
-        ],
-        quiz: [
-          {
-            id: 'mq1',
-            question: { en: 'What is the Temperature Danger Zone?', ta: 'ஆபத்தான வெப்பநிலை மண்டலம் (Danger Zone) எது?', hi: 'खतरनाक तापमान क्षेत्र (Danger Zone) क्या है?' },
-            options: { en: ['0°C to 4°C', '5°C to 60°C', '-18°C to 0°C', '70°C to 100°C'], ta: ['0°C - 4°C', '5°C - 60°C', '-18°C - 0°C', '70°C - 100°C'], hi: ['0°C - 4°C', '5°C - 60°C', '-18°C - 0°C', '70°C - 100°C'] },
-            answer: 1
-          },
-          {
-            id: 'mq2',
-            question: { en: 'In FAT TOM, what does the "M" stand for?', ta: 'FAT TOM-இல் "M" என்பது எதைக் குறிக்கிறது?', hi: 'FAT TOM में "M" का क्या अर्थ है?' },
-            options: { en: ['Milk', 'Moisture', 'Metal', 'Microscope'], ta: ['பால்', 'ஈரப்பதம் (Moisture)', 'உலோகம்', 'நுண்ணோக்கி'], hi: ['दूध', 'नमी (Moisture)', 'धातु', 'माइक्रोस्कोप'] },
-            answer: 1
-          }
-        ]
-      }
+    const RAZORPAY_LINK = 'https://razorpay.me/@inleadmanagementservices';
+
+    const COUPON_CODES = {
+      INLEAD10: { type: 'percent', value: 10, label: '10% Off' },
+      STUDENT20: { type: 'percent', value: 20, label: '20% Student Discount' },
+      COMBO50: { type: 'flat', value: 50, label: '₹50 Flat Off' }
+    };
+
+    const COURSE_DEFS = [
+      { id: 'haccp-l1', name: 'HACCP Level 1 — Basic Food Safety', fee: 199, color: '#059669', topics: ['Introduction to HACCP', '7 Core Principles', 'Biological Hazards', 'Chemical Hazards', 'Physical Hazards', 'Personal Hygiene & Handwashing', 'Cross-Contamination Prevention', 'Temperature Danger Zone (5°C–60°C)', 'Chilled & Frozen Storage', 'Cooking & Reheating Temperatures', 'Critical Control Points (CCPs)', 'Critical Limits & Monitoring', 'Corrective Actions', 'Cleaning & Sanitation', 'Record Keeping & Documentation'] },
+      { id: 'haccp-l2', name: 'HACCP Level 2 — Hazard Analysis & CCPs', fee: 249, color: '#047857', topics: ['HACCP Team & Product Scope', 'Process Flow Diagram Verification', 'Significant Hazards Analysis', 'PRPs vs CCPs vs oPRPs', 'Decision Tree Application', 'Scientific Critical Limits', 'Operating vs Critical Limits', 'Monitoring Frequency & Ownership', 'Corrective Action Protocols', 'Validation vs Verification', 'Allergen Control Failures', 'Histamine & Scombroid Risks', 'Thermal Lethality & Cooling Curves', 'Traceability & Lot Coding', 'Audit Readiness'] },
+      { id: 'haccp-l3', name: 'HACCP Level 3 — Validation & TACCP/VACCP', fee: 299, color: '#0f766e', topics: ['PDCA & Management Review', 'Validation Studies & Surrogates', 'TACCP Intentional Adulteration', 'VACCP Food Fraud Control', 'D-Value & z-Value Kinetics', 'Statistical Sampling Plans', 'Quantitative Allergen Thresholds', 'Fishbone & 5-Whys Root Cause', 'oPRP Architecture', 'Mass-Balance Mock Recalls', 'Listeria Seek-and-Destroy', 'Data Integrity & Audit Trails', 'Predictive Microbiology Models', 'X-Ray & Metal Detector CCPs', 'Multi-Site Plan Adaptation'] },
+      { id: 'haccp-l4', name: 'HACCP Level 4 — Enterprise QMRA & Culture', fee: 349, color: '#115e59', topics: ['Mature Food Safety Culture', 'FSO & Performance Criterion', 'QMRA & Monte Carlo Simulation', 'Regulatory Harmonization', 'Ohmic & Novel Validation', 'Insider Threat & Bulk Security', 'Non-Targeted Fraud Screening', 'EPCIS Serialized Traceability', 'CpK & Control Chart Drift', 'Horizon Scanning & CAPA', 'Bayesian EMP Updates', 'WORM Historian Security', 'Co-Manufacturer Oversight', 'Fault-Tree Analysis', 'Red-Team Mock Recalls'] },
+      { id: 'haccp-l5', name: 'HACCP Level 5 — Autonomous & Board Governance', fee: 399, color: '#134e4a', topics: ['Autonomous AI CCP Governance', 'WGS & cgMLST Outbreak Links', 'Board-Level Risk Appetite', 'Climate-Coupled Biotoxin Models', 'Sovereign Supply-Chain Resilience', 'Biofilm Metagenomic Profiling', 'Codex Equivalence Agreements', 'Digital-Twin Boundary Testing', 'Adversarial Computer-Vision Audits', 'Multi-Mycotoxin Strategic Risk', 'Epistemic vs Aleatory Uncertainty', 'Precision Fermentation Hazards', 'Cyber-Induced MES Outage Drills', 'Selective-Disclosure Attestations', 'Long-Term Stewardship'] },
+      { id: 'basic-catering', name: 'Basic Catering & Kitchen Hygiene', fee: 149, color: '#d97706', topics: ['Receiving & Inspection', 'Dry, Chilled & Frozen Storage', 'Color-Coded Chopping Boards', 'Personal Grooming & Uniforms', 'Handwashing Protocol', 'Thawing Methods', 'Safe Cooking Temperatures', 'Hot Holding (>63°C)', 'Cooling & Reheating', 'Buffet Service Hygiene', 'Dishwashing & Sanitization', 'Waste Management', 'Pest Control Basics', 'Allergen Awareness', 'Daily Kitchen Logs'] },
+      { id: 'food-microbiology', name: 'Food Microbiology & Pathogens', fee: 199, color: '#7c3aed', topics: ['Bacteria, Yeast & Moulds', 'FATTOM Growth Factors', 'Salmonella Control', 'Escherichia coli O157:H7', 'Listeria monocytogenes', 'Staphylococcus aureus', 'Bacillus cereus', 'Clostridium botulinum', 'Campylobacter jejuni', 'Water Activity (aw) & pH', 'Food Spoilage Mechanisms', 'Microbial Enumeration', 'Preservation Hurdles', 'Environmental Swabbing', 'Lab Safety Basics'] },
+      { id: 'fssc-22000', name: 'FSSC 22000 Food Safety System', fee: 299, color: '#0284c7', topics: ['ISO 22000 + PRPs + Additional Reqs', 'Food Defense & Food Fraud', 'Allergen Management', 'Environmental Monitoring', 'Product Labelling', 'Management of Services', 'Transport & Storage', 'Hazard Control Plan', 'Food Safety Culture', 'Quality Control', 'Equipment Management', 'Food Loss & Waste', 'Communication Requirements', 'Internal Audits', 'Certification Cycle'] },
+      { id: 'brcgs', name: 'BRCGS Global Standard for Food Safety', fee: 299, color: '#0369a1', topics: ['Senior Management Commitment', 'Food Safety Plan (HACCP)', 'Food Safety & Quality Management', 'Site Standards & Zoning', 'Product Control', 'Process Control', 'Personnel Hygiene', 'High-Risk & High-Care Zones', 'Traded Products', 'Allergen Controls', 'Packaging & Labelling', 'Foreign Body Detection', 'Housekeeping & Hygiene', 'Traceability & Recall', 'Unannounced Audits'] },
+      { id: 'iso-22000', name: 'ISO 22000:2018 FSMS', fee: 299, color: '#1d4ed8', topics: ['Context of the Organization', 'Leadership & Policy', 'Risk-Based Thinking', 'Objectives & Planning', 'Support & Competence', 'Operational PRPs (oPRPs)', 'HACCP Plan Integration', 'Traceability System', 'Emergency Preparedness', 'Monitoring & Measurement', 'Internal Audit Program', 'Management Review', 'Nonconformity & CAPA', 'Continual Improvement', 'PDCA Cycle'] },
+      { id: 'fssai-act', name: 'FSSAI Act 2006 & Regulations', fee: 199, color: '#ea580c', topics: ['Food Authority Structure', 'Licensing vs Registration', 'Schedule IV Hygiene Reqs', 'FoSTaC Training Mandate', 'Section 18 General Principles', 'Section 26 Responsibilities', 'Labeling & Display Rules', 'Adulteration & Penalties', 'Food Safety Officer Powers', 'Sampling & Analysis', 'Improvement Notices', 'Consumer Complaints', 'Recall Regulations', 'Annual Returns', 'Compliance Audits'] },
+      { id: 'milk-processing', name: 'Milk Processing & Dairy Technology', fee: 249, color: '#0891b2', topics: ['Raw Milk Reception & Testing', 'Filtration & Clarification', 'Standardization (Fat/SNF)', 'Homogenization Principles', 'Pasteurization (LTLT/HTST)', 'UHT & Aseptic Packaging', 'Cooling & Storage', 'CIP in Dairy Plants', 'Antibiotic & Adulteration Tests', 'MBRT & Platform Tests', 'Cream Separation', 'Microbiological Quality', 'Cold Chain Distribution', 'Dairy Plant Hygiene', 'Record Keeping'] },
+      { id: 'autoclave-ops', name: 'Autoclave Operations & Sterilization', fee: 199, color: '#475569', topics: ['Steam Sterilization Principles', '121°C / 15 psi / 15 min Cycle', 'Gravity vs Pre-Vacuum', 'Safe Loading Practices', 'Liquid vs Solid Cycles', 'Autoclave Tape & Indicators', 'Biological Indicators (Geobacillus)', 'Pressure & Temp Calibration', 'Air Removal & Wet Loads', 'Preventive Maintenance', 'PPE & Burn Prevention', 'Biohazard Waste Sterilization', 'Validation Logs', 'Troubleshooting Faults', 'SOP Compliance'] },
+      { id: 'cold-chain', name: 'Cold Chain Management', fee: 249, color: '#0ea5e9', topics: ['Cold Chain Fundamentals', 'Chilled vs Frozen Ranges', 'Pre-Cooling Techniques', 'Cold Room Design & Airflow', 'Reefer Truck Pre-Cooling', 'Data Loggers & IoT Sensors', 'Temperature Excursion Handling', 'Loading & Unloading Docks', 'FIFO / FEFO in Cold Storage', 'Defrost Cycle Management', 'Packaging & Insulation', 'Power Failure Contingencies', 'Cross-Contamination in Chillers', 'Calibration of Probes', 'Audit Documentation'] },
+      { id: 'medical-microbiology', name: 'Medical Microbiology', fee: 299, color: '#9333ea', topics: ['Classification of Microbes', 'Bacterial Cell Structure', 'Normal Flora vs Pathogens', 'Gram-Positive Cocci', 'Gram-Negative Bacilli', 'Anaerobes & Spores', 'Virology Fundamentals', 'Medical Mycology', 'Specimen Collection & Transport', 'Antimicrobial Susceptibility', 'Nosocomial Infections', 'Biosafety Levels (BSL 1–4)', 'Sterilization & Disinfection', 'Serological Diagnosis', 'Quality Control in Labs'] },
+      { id: 'pasteurisation', name: 'Pasteurisation Technology', fee: 199, color: '#0d9488', topics: ['Purpose of Pasteurisation', 'LTLT (63°C / 30 min)', 'HTST (72°C / 15 sec)', 'Flow Diversion Valve (FDV)', 'Holding Tube Verification', 'Alkaline Phosphatase Test', 'Thermoduric Bacteria', 'Regeneration Section', 'CIP & Thermal Fouling', 'Plate Heat Exchanger (PHE)', 'Juice & Egg Pasteurisation', 'Post-Pasteurisation Contamination', 'Chart Recorders & CCP Logs', 'Calibration Protocols', 'Regulatory Standards'] },
+      { id: 'microscopy', name: 'Microscopy Techniques', fee: 199, color: '#4f46e5', topics: ['Parts of Compound Microscope', 'Brightfield Microscopy', 'Oil Immersion (100x)', 'Numerical Aperture & Resolution', 'Phase Contrast Microscopy', 'Darkfield Microscopy', 'Fluorescence Microscopy', 'Electron Microscopy Basics', 'Köhler Illumination', 'Slide Preparation & Focusing', 'Micrometry Calibration', 'Cleaning Optical Lenses', 'Troubleshooting Blurry Images', 'Preventive Maintenance', 'Lab Safety Logs'] },
+      { id: 'gram-stain', name: 'Gram Stain Technique', fee: 149, color: '#7e22ce', topics: ['Hans Christian Gram Principle', 'Cell Wall Differences', 'Smear Prep & Heat Fixing', 'Crystal Violet (Primary Stain)', 'Gram’s Iodine (Mordant)', 'Acetone/Alcohol Decolorization', 'Safranin (Counterstain)', 'Timing Precision', 'Reading Gram-Positive vs Negative', 'Common Staining Errors', 'Over-Decolorization Risks', 'Control Strains (S. aureus / E. coli)', 'Morphology Reporting', 'Biosafety & Disposal', 'QC Documentation'] },
+      { id: 'spore-stain', name: 'Spore Stain (Schaeffer-Fulton)', fee: 149, color: '#6d28d9', topics: ['Endospore Structure & Resistance', 'Bacillus & Clostridium Genera', 'Schaeffer-Fulton Principle', 'Malachite Green Application', 'Steam Heating Step', 'Water Decolorization', 'Safranin Counterstaining', 'Central, Terminal & Subterminal', 'Free Spores vs Vegetative Cells', 'False-Negative Causes', 'Culture Age Considerations', 'Positive Control Slides', 'Diagnostic Significance', 'Lab Hygiene & Disposal', 'Recording Results'] },
+      { id: 'medical-parasitology', name: 'Medical Parasitology', fee: 249, color: '#be185d', topics: ['Classification of Parasites', 'Entamoeba histolytica', 'Giardia lamblia', 'Plasmodium (Malaria)', 'Leishmania & Trypanosoma', 'Taenia & Echinococcus', 'Ascaris & Hookworm', 'Enterobius vermicularis', 'Stool Examination (Saline/Iodine)', 'Concentration Techniques', 'Blood Smear Preparation', 'Vectors & Transmission', 'Prevention & Control', 'Biosafety in Parasitology', 'Reporting Standards'] },
+      { id: 'immunology', name: 'Immunology Fundamentals', fee: 249, color: '#0e7490', topics: ['Innate vs Adaptive Immunity', 'Cells of Immune System', 'Antigens & Haptens', 'Antibody Classes (IgG/A/M/E/D)', 'Complement System', 'MHC & Antigen Presentation', 'T-Cell & B-Cell Activation', 'Hypersensitivity Types I–IV', 'Vaccines & Immunization', 'ELISA Principles', 'Agglutination & Precipitation', 'Lateral Flow Assays', 'Autoimmunity & Tolerance', 'Immunodeficiency Basics', 'Serology QC'] },
+      { id: 'medical-biochemistry', name: 'Medical Biochemistry', fee: 249, color: '#b45309', topics: ['Carbohydrate Metabolism', 'Lipids & Lipoproteins', 'Proteins & Amino Acids', 'Enzymes & Kinetics', 'Diabetes & HbA1c', 'Liver Function Tests (LFT)', 'Renal Function Tests (RFT)', 'Electrolytes & Acid-Base', 'Spectrophotometry Basics', 'Colorimetry & Beer-Lambert', 'Sample Handling & Hemolysis', 'Reference Ranges', 'Internal QC & Levey-Jennings', 'Calibration Curves', 'Lab Reporting'] },
+      { id: 'nutrition-dietetics', name: 'Nutrition & Dietetics', fee: 249, color: '#16a34a', topics: ['Macronutrients Overview', 'Micronutrients & Vitamins', 'Minerals & Electrolytes', 'Energy Balance & BMR', 'Dietary Fiber & Gut Health', 'Balanced Diet Planning', 'Infant & Child Nutrition', 'Geriatric Nutrition', 'Therapeutic Diets (Diabetic/Renal)', 'Sports Nutrition', 'Food Fortification', 'Nutritional Assessment (BMI)', 'Reading Nutrition Labels', 'Community Nutrition', 'Dietary Counseling'] },
+      { id: 'biotechnology', name: 'Biotechnology Essentials', fee: 299, color: '#2563eb', topics: ['Recombinant DNA Technology', 'Restriction Enzymes & Vectors', 'PCR & Gene Amplification', 'Gel Electrophoresis', 'CRISPR Gene Editing', 'Fermentation Bioprocessing', 'Downstream Processing', 'Enzyme Immobilization', 'Plant Tissue Culture', 'Animal Cell Culture', 'Bioinformatics Basics', 'Biosafety & GMO Rules', 'Quality Control in Biotech', 'Scale-Up Challenges', 'Ethical Guidelines'] },
+      { id: 'molecular-microbiology', name: 'Molecular Microbiology', fee: 299, color: '#4338ca', topics: ['DNA & RNA Extraction', 'NanoDrop & Quantitation', 'PCR & qPCR (Real-Time)', 'Primer Design Basics', 'Gel Documentation', 'RT-PCR for Viruses', '16S rRNA Sequencing', 'Whole-Genome Sequencing (WGS)', 'cgMLST & Outbreak Typing', 'Metagenomics Overview', 'False-Positive Contamination', 'Internal Amplification Controls', 'Data Analysis & QC', 'Biosecurity in Labs', 'Molecular Reporting'] },
+      { id: 'basic-labelling', name: 'Basic Labelling & Packaging', fee: 199, color: '#65a30d', topics: ['Mandatory Label Declarations', 'Product Name & Ingredients', 'Nutrition Facts Table', 'Veg / Non-Veg Symbols', 'Net Quantity Rules', 'FSSAI License & Logo', 'Batch Code & Date Marking', 'Use-By vs Best-Before', 'Allergen Declarations', 'Storage Instructions', 'Manufacturer Address', 'Primary vs Secondary Packaging', 'Food-Grade Materials', 'Tamper-Evident Seals', 'Label Checklists'] },
+      { id: 'advance-labelling', name: 'Advance Labelling & Packaging', fee: 249, color: '#4d7c0f', topics: ['FSSAI (Labelling & Display) Regs', 'Nutrition & Health Claims', 'Front-of-Pack Labelling', 'Trans-Fat & Sodium Limits', 'Organic & Jaivik Bharat', 'Fortification (+F) Logo', 'E-Commerce Display Rules', 'Export Labelling Norms', 'Misleading Claims Penalties', 'Barrier Properties of Films', 'MAP & Vacuum Packaging', 'Migration Testing (OML/SML)', 'Sustainable Packaging', 'Artwork Approval Workflow', 'Regulatory Audits'] },
+      { id: 'fssai-hypermarket-basic', name: 'FSSAI Rules for Hypermarket (Basic)', fee: 199, color: '#ea580c', topics: ['Hypermarket Hygiene Basics', 'Receiving & Vendor Checks', 'Dry Shelf FIFO/FEFO', 'Chilled & Frozen Displays', 'Fresh Produce Handling', 'Bakery & Deli Counters', 'Personal Hygiene of Staff', 'Cleaning & Sanitation', 'Pest Control Measures', 'Waste Disposal Zones', 'Allergen Segregation', 'Expired Stock Quarantine', 'Temperature Monitoring', 'License Display', 'Customer Safety'] },
+      { id: 'fssai-hypermarket-adv', name: 'FSSAI Rules for Hypermarket (Advance)', fee: 249, color: '#c2410c', topics: ['Schedule IV Detailed Compliance', 'High-Risk Meat & Seafood Zones', 'Internal Food Safety Audits', 'Supplier Approval & COAs', 'Cold Chain Excursion CAPA', 'Label Verification at Receiving', 'Repacking Compliance', 'Food Safety Supervisor (FoSTaC)', 'Water Testing & Ice Safety', 'Chemical & Allergen Zoning', 'Mock Recall in Retail', 'Complaint Management', 'Regulatory Inspection Readiness', 'Non-Conformance Tracking', 'Management Review'] },
+      { id: 'fssai-milk-basic', name: 'FSSAI Rules for Milk Manufacturing (Basic)', fee: 199, color: '#0284c7', topics: ['Milk Definition & Standards', 'Reception & Platform Tests', 'Chilling Requirements (≤4°C)', 'Pasteurization Essentials', 'Personal Hygiene in Dairy', 'Utensil & Tank Sanitation', 'Water Potability', 'Storage & Transport', 'Labeling of Milk Pouches', 'Date Marking & Batch Codes', 'Pest Control', 'Medical Fitness Certificates', 'Cleaning Logs', 'Waste Handling', 'FSSAI Registration'] },
+      { id: 'fssai-milk-adv', name: 'FSSAI Rules for Milk Manufacturing (Advance)', fee: 249, color: '#0369a1', topics: ['Schedule IV Part III Dairy', 'Fat & SNF Legal Limits', 'Adulterant Testing (Urea/Starch)', 'CIP Validation Protocols', 'Aflatoxin M1 Monitoring', 'Antibiotic Residue Limits', 'Microbiological Standards', 'Cold Chain Traceability', 'Allergen & Cross-Contact', 'Recall Procedures', 'Annual Returns & Licensing', 'Third-Party Audit Prep', 'Lab Accreditation (NABL)', 'CAPA Documentation', 'Compliance Dashboards'] },
+      { id: 'paneer-mfg', name: 'Paneer Manufacturing & Quality', fee: 199, color: '#0891b2', topics: ['FSSAI Standards for Paneer', 'Milk Standardization', 'Heating & Acid Coagulation', 'Citric / Lactic Acid Control', 'Whey Draining & Pressing', 'Chilled Water Cooling', 'Yield & Moisture Control', 'Vacuum / MAP Packaging', 'Microbiological Risks', 'Cold Storage (≤4°C)', 'Shelf-Life Factors', 'Hygiene & GMP', 'Allergen Declaration', 'Adulteration Detection', 'Quality Logs'] },
+      { id: 'rasgulla-mfg', name: 'Rasgulla Manufacturing & Hygiene', fee: 199, color: '#db2777', topics: ['Chhena Preparation', 'Kneading & Ball Formation', 'Sugar Syrup Brix Control', 'Boiling & Cooking Time', 'Cooling & Post-Cook Hygiene', 'Canning / Cup Packaging', 'Preservative Limits (FSSAI)', 'Spoilage Prevention (Yeast/Mould)', 'Water Quality Standards', 'Equipment Sanitation', 'Personal Hygiene', 'Shelf-Life Validation', 'Labelling Rules', 'Traceability', 'Final QC Testing'] },
+      { id: 'biscuits-mfg', name: 'Biscuits Manufacturing', fee: 199, color: '#d97706', topics: ['Flour & Ingredient Testing', 'Mixing & Dough Conditioning', 'Laminating & Moulding', 'Baking Oven Profiles', 'Cooling Conveyors', 'Moisture & Water Activity', 'Creaming & Enrobing', 'Metal Detector CCP', 'Packaging Integrity & Seal', 'Acrylamide Reduction', 'Allergens (Gluten/Milk/Nuts)', 'Pest Control (Stored Grain)', 'CIP / Dry Cleaning', 'Shelf-Life & Rancidity', 'FSSAI Specs'] },
+      { id: 'dates-biscuits', name: 'Dates Stuffed Biscuits Manufacturing', fee: 199, color: '#b45309', topics: ['Date Paste Receiving & QA', 'Foreign Body Sorting in Dates', 'Dough Preparation', 'Stuffing Ratio & Weight Control', 'Baking & Moisture Balance', 'Water Activity (aw) Control', 'Metal Detection & X-Ray', 'Cooling & Hygiene', 'Mould & Yeast Prevention', 'Packaging Barrier Films', 'Nutrition Labelling', 'Allergen Management', 'GMP & Personnel Hygiene', 'Shelf-Life Testing', 'Batch Traceability'] },
+      { id: 'jam-mfg', name: 'Jam Manufacturing', fee: 199, color: '#e11d48', topics: ['Fruit Pulp Selection & Sorting', 'Pectin, Sugar & Acid Balance', 'Brix (≥65%) & pH Control', 'Cooking & Vacuum Pans', 'Hot Filling Temperatures', 'Cap Sealing & Inversion', 'Thermal Cooling', 'Class II Preservatives', 'Synthetic Color Limits', 'Microbiological Stability', 'Glass Breakage Control', 'CIP & Sanitation', 'Labeling & Fruit % Claim', 'Shelf-Life Studies', 'FSSAI Standards'] },
+      { id: 'water-based-juices', name: 'Water Based Juices', fee: 199, color: '#06b6d4', topics: ['Water Quality (IS 10500)', 'Sugar Syrup & Filtration', 'Flavor & Acid Blending', 'FSSAI Additive Limits', 'Pasteurization / Hot Fill', 'Bottle Rinsing & Sanitation', 'Filling & Capping Hygiene', 'Preservative Testing', 'Brix & Acidity QC', 'Microbiological Testing', 'Packaging Defects', 'Date Coding & Labelling', 'Cold vs Ambient Storage', 'Recall Readiness', 'Audit Checklists'] },
+      { id: 'milk-shakes', name: 'Milk Shakes Manufacturing', fee: 199, color: '#8b5cf6', topics: ['Dairy Base Quality', 'Stabilizers & Emulsifiers', 'Blending & Homogenization', 'Pasteurization / UHT', 'Aseptic Filling', 'Cold Chain Maintenance', 'CIP Protocols', 'Allergen Controls', 'Sugar & Fat Standards', 'Microbiological Testing', 'Sensory QC', 'Shelf-Life Verification', 'Labelling Rules', 'Packaging Safety', 'FSSAI Compliance'] },
+      { id: 'carbonated-beverages', name: 'Carbonated Beverages', fee: 199, color: '#2563eb', topics: ['Treated Water Standards', 'Simple & Final Syrup Prep', 'Carbonation (CO2 Volumes)', 'De-aeration & Chilling', 'Filler Hygiene & CIP', 'PET / Glass Inspection', 'Crown / Cap Torque Tests', 'Brix & Acid QC', 'Preservative Compliance', 'Glass Breakage Policy', 'Coding & Traceability', 'Warehousing', 'Microbiological Specs', 'Labelling Declarations', 'Regulatory Audits'] },
+      { id: 'micro-media-prep', name: 'Microbiology Media Preparation', fee: 249, color: '#7c3aed', topics: ['Dehydrated Media Storage', 'Weighing & Rehydration', 'pH Adjustment', 'Dissolving & Dispensing', 'Autoclaving Parameters', 'Cooling to 45–50°C', 'Aseptic Pouring of Plates', 'Slants & Broth Tubes', 'Sterility Check Incubation', 'Growth Promotion Testing', 'Batch Labelling & Expiry', 'Common Media Defects', 'Waste Decontamination', 'Biosafety & PPE', 'Media Prep Logbooks'] },
+      { id: 'food-formulation-fssai', name: 'Food Formulation as per FSSAI Rules', fee: 299, color: '#0f766e', topics: ['FSSAI Food Category System', 'Permitted Additives (GMP)', 'Maximum Use Levels', 'Preservative & Sweetener Caps', 'Proprietary vs Standardized', 'Novel Foods & Approvals', 'Allergen Formulation Audits', 'Nutrition Claim Calculations', 'Fortification Standards', 'Trans-Fat Compliance', 'Salt & Sugar Reduction', 'Stability & Shelf-Life', 'Trial Batch Documentation', 'Regulatory Review', 'Commercial Scale-Up'] },
+      { id: 'food-spec-fssai', name: 'Food Specification as per FSSAI Rules', fee: 249, color: '#0d9488', topics: ['Standardized Product Identity', 'Chemical & Compositional Specs', 'Heavy Metal Limits', 'Pesticide Residue MRLs', 'Mycotoxin Limits', 'Packaging Material Specs', 'Raw Material COA Matching', 'Supplier Specification Sheets', 'Finished Goods Specs', 'Tolerance & Action Limits', 'Deviation Handling', 'Out-of-Spec Investigations', 'Periodic Review', 'Document Control', 'Audit Readiness'] },
+      { id: 'micro-standards-fssai', name: 'Microbiology Standards as per FSSAI', fee: 249, color: '#6d28d9', topics: ['Appendix B Overview', 'Sampling Plans (n, c, m, M)', '2-Class vs 3-Class Plans', 'Process Hygiene Indicators', 'Food Safety Criteria', 'Dairy Micro Standards', 'Meat & Poultry Limits', 'Fruits, Veg & Juices', 'RTE & Catering Limits', 'Bottled Water Standards', 'Zero Tolerance Pathogens', 'Corrective Action on Failures', 'Lab Method Compliance', 'Trending Results', 'Regulatory Reporting'] },
+      { id: 'imp-bacteria-med-micro', name: 'Important Bacteria in Medical Micro Samples', fee: 299, color: '#9333ea', topics: ['Specimen Types & Hygiene', 'Staphylococcus aureus & MRSA', 'Streptococcus Species', 'Enterococcus Species', 'Escherichia coli', 'Klebsiella & Enterobacter', 'Pseudomonas aeruginosa', 'Salmonella & Shigella', 'Vibrio cholerae', 'Proteus Species', 'Neisseria Species', 'Haemophilus influenzae', 'Mycobacterium tuberculosis', 'Clostridium Species', 'Diagnostic Workflow'] },
+      { id: 'food-defense-taccp', name: 'Food Defense (TACCP)', fee: 299, color: '#b91c1c', topics: ['TACCP Fundamentals', 'Intentional Adulteration Threats', 'Threat Assessment Matrix', 'Insider Threat Mitigation', 'Physical Access Control', 'Bulk Tanker Security', 'Tamper-Evident Seals', 'Personnel Screening', 'Cyber-Physical MES Security', 'Emergency Response Plan', 'Crisis Communication', 'Law Enforcement Liaison', 'Food Defense Audits', 'Drill Records', 'Continuous Review'] },
+      { id: 'food-fraud-vaccp', name: 'Food Fraud (VACCP)', fee: 299, color: '#9a3412', topics: ['VACCP & EMA Fundamentals', 'Vulnerability Matrix', 'High-Risk Commodities', 'Supply Chain Mapping', 'Mass-Balance Verification', 'Analytical Fraud Testing', 'Isotope & DNA Auth', 'Substitution & Dilution', 'Counterfeiting & Mislabeling', 'Grey Market Controls', 'Horizon Scanning', 'Mitigation Plan Design', 'Supplier Audits', 'Traceability Integration', 'Management Review'] },
+      { id: 'allergen-management', name: 'Allergen Management', fee: 249, color: '#be123c', topics: ['Major Food Allergens', 'IgE-Mediated Reactions', 'Cross-Contact Prevention', 'Supplier Declarations', 'Segregated Storage', 'Production Sequencing', 'Cleaning Validation', 'Swab & ELISA Testing', 'Rework & WIP Controls', 'Precautionary Labelling (PAL)', 'FSSAI Allergen Rules', 'Employee Training', 'Complaint Handling', 'Recall Triggers', 'Allergen Audit Checklist'] },
+      { id: 'food-recall-traceability', name: 'Food Recall & Traceability', fee: 249, color: '#0369a1', topics: ['Forward & Backward Trace', 'One-Step-Back Rule', 'Batch & Lot Coding', 'Mass-Balance Calculations', 'Class I, II & III Recalls', 'Recall Committee Roles', 'FSSAI Recall Rules', 'Mock Recall Execution', 'Quarantine & Hold', 'Distributor Alerts', 'Public Notifications', 'Disposal Records', 'Root Cause & CAPA', 'Digital Traceability', 'Post-Recall Review'] },
+      { id: 'internal-auditing', name: 'Food Safety Internal Auditing', fee: 299, color: '#0f766e', topics: ['ISO 19011 Principles', '1st, 2nd & 3rd Party Audits', 'Audit Planning & Scope', 'Checklist Preparation', 'Opening Meeting', 'Interviewing Skills', 'Objective Evidence', 'Sampling Audit Trails', 'Major vs Minor NCs', 'Critical Non-Conformities', 'Writing Findings', 'Closing Meeting', 'CAPA Verification', 'Auditor Ethics', 'Audit Reporting'] },
+      { id: 'cip-clean-in-place', name: 'CIP (Clean-in-Place) Operations', fee: 249, color: '#0284c7', topics: ['TACT Principles', 'Pre-Rinse Cycle', 'Caustic Wash', 'Intermediate Rinse', 'Acid Wash', 'Final Rinse & Sanitize', 'Flow Velocity Control', 'Conductivity & Titration', 'Spray Ball Checks', 'Dead Legs Design', 'Allergen Changeover CIP', 'Chemical Safety', 'Automated PLC Logs', 'ATP Verification', 'Troubleshooting'] },
+      { id: 'ro-water-treatment', name: 'RO & Water Treatment Plant', fee: 249, color: '#0891b2', topics: ['IS 10500 & IS 14543', 'Raw Water Assessment', 'Coagulation & Flocculation', 'Sand & Carbon Filters', 'Water Softening', 'RO Membrane Principles', 'SDI & Recovery Rate', 'Membrane Cleaning', 'UV & Ozone Disinfection', 'Chlorination Control', 'TDS, pH & Hardness', 'Biofilm Control', 'Tank Sanitization', 'Micro Testing', 'Maintenance Logs'] },
+      { id: 'etp-stp-ops', name: 'ETP & STP Operations', fee: 249, color: '#15803d', topics: ['BOD, COD & TSS', 'Effluent vs Sewage', 'Screening & Grease Trap', 'Equalization Tank', 'pH Neutralization', 'Primary Sedimentation', 'Aerobic Treatment', 'Anaerobic Basics', 'Secondary Clarifier', 'Tertiary Filtration', 'MLSS & SVI', 'Discharge Norms', 'Odor & Vector Control', 'PPE & Safety', 'Environmental Logs'] },
+      { id: 'warehouse-fifo-fefo', name: 'Warehouse & FIFO / FEFO', fee: 199, color: '#475569', topics: ['Good Storage Practices', 'Receiving Dock Hygiene', 'Pallet Clearance', 'Temp & Humidity Mapping', 'FIFO vs FEFO', 'Batch Coding & Bin Cards', 'Chemical Segregation', 'Allergen Zone Marking', 'Pest Bait Maps', 'Quarantine Zones', 'Glass Protection', 'Housekeeping', 'Vehicle Inspection', 'Inventory Traceability', 'Audit Readiness'] },
+      { id: 'pathogen-detection', name: 'E. coli, Salmonella & Listeria Detection', fee: 299, color: '#7c3aed', topics: ['Sample Collection', 'Homogenization', 'Pre-Enrichment Broth', 'E. coli (MPN/EMB)', 'Salmonella (BPW/RVS/XLD)', 'Listeria (Fraser/ALOA)', 'Biochemical Confirmation', 'Automated ID Systems', 'Rapid PCR & LFD', 'ELISA Screening', 'Positive/Negative Controls', 'Presumptive Positives', 'Biosafety & Decontam', 'OOS Escalation', 'ISO Documentation'] },
+      { id: 'shelf-life-studies', name: 'Shelf-Life Studies', fee: 249, color: '#65a30d', topics: ['Shelf-Life Fundamentals', 'Use-By vs Best-Before', 'Intrinsic/Extrinsic Factors', 'aw & pH Effects', 'Microbial Spoilage', 'Chemical Degradation', 'Texture Changes', 'Sensory Testing', 'Real-Time vs Accelerated', 'Q10 Coefficient', 'Challenge Testing', 'Packaging Barrier', 'Sampling Intervals', 'Data Analysis', 'Label Validation'] },
+      { id: 'sensory-evaluation', name: 'Sensory Evaluation', fee: 199, color: '#d97706', topics: ['5 Basic Senses', 'Sensory Lab Design', 'Panelist Screening', 'Discrimination Tests', 'Descriptive Analysis', 'Hedonic Testing', 'Sample Randomization', 'Palate Cleansers', 'Lighting Controls', 'Off-Flavor Detection', 'Texture & Viscosity', 'Statistical Analysis', 'Benchmarking', 'Routine QC Panels', 'Sensory Records'] },
+      { id: 'glp-lab-practice', name: 'Good Laboratory Practice (GLP)', fee: 249, color: '#4338ca', topics: ['GLP Principles', 'Lab Organization', 'Facility Design', 'Equipment Calibration', 'Reagent Labelling', 'SOP Version Control', 'Chain of Custody', 'ALCOA+ Data Integrity', 'Control Charts', 'Proficiency Testing', 'Biosafety & Waste', 'Chemical MSDS', 'Electronic Audit Trails', 'Deviation Handling', 'ISO/IEC 17025'] }
     ];
 
-    // Catalog generator for additional 19 specialized courses (15 slides + 40 MCQs each)
-    const EXTRA_COURSE_DEFS = [
-      {
-        id: 'haccp-l2', name: 'HACCP Level 2', fee: 249, color: '#059669',
-        topics: ['Preliminary HACCP Steps', 'Team Assembly & Scope', 'Product Description', 'Process Flow Diagram', 'On-Site Verification', 'Hazard Analysis', 'Biological vs Chemical Hazards', 'Significant Hazard Evaluation', 'PRP vs oPRP vs CCP', 'CCP Decision Tree', 'Critical Limits', 'Operating Limits', 'Monitoring Procedures', 'Corrective Actions', 'Verification & Record-Keeping']
-      },
-      {
-        id: 'fssc-22000', name: 'FSSC 22000', fee: 349, color: '#0f766e',
-        topics: ['FSSC 22000 Scheme Overview', 'ISO 22000 Foundation', 'ISO/TS 22002 PRPs', 'Additional Requirements', 'Food Defense (TACCP)', 'Food Fraud (VACCP)', 'Allergen Management', 'Environmental Monitoring', 'Quality Control', 'Equipment Management', 'Food Loss & Waste', 'Communication Requirements', 'Logo Use & Certification', 'Unannounced Audits', 'Continuous Improvement']
-      },
-      {
-        id: 'brcgs', name: 'BRCGS Food Safety', fee: 349, color: '#0369a1',
-        topics: ['BRCGS Global Standard', 'Senior Management Commitment', 'Food Safety Culture', 'The HACCP Food Safety Plan', 'Site Standards & Layout', 'Zoning & High-Risk Areas', 'Product Control & Allergens', 'Process Control & Calibration', 'Personnel Hygiene & PPE', 'Housekeeping & Hygiene', 'Chemical & Physical Control', 'Traceability & Recall', 'Internal Audit Program', 'Supplier Approval', 'Grading & Non-Conformities']
-      },
-      {
-        id: 'iso-22000', name: 'ISO 22000:2018', fee: 299, color: '#1d4ed8',
-        topics: ['High-Level Structure (HLS)', 'Context of the Organization', 'Leadership & Commitment', 'Risk-Based Thinking', 'Organizational & Operational PDCA', 'PRPs & Operational PRPs', 'Hazard Assessment', 'Control Measure Categorization', 'Emergency Preparedness', 'Monitoring & Measurement', 'Internal Audit', 'Management Review', 'Nonconformity & CAPA', 'Updating the FSMS', 'Continual Improvement']
-      },
-      {
-        id: 'fssai-2006', name: 'FSSAI Act 2006', fee: 199, color: '#b45309',
-        topics: ['Food Safety & Standards Act 2006', 'Food Authority Structure', 'Licensing & Registration', 'Schedule IV Hygiene Rules', 'Food Safety Officers (FSO)', 'Sampling & Analysis', 'Improvement Notices', 'Food Recall Procedures', 'Labelling & Packaging', 'Food Additives & Contaminants', 'Penalties & Offences', 'Adjudication & Tribunals', 'FoSTaC Training Mandate', 'Water Potability & Testing', 'Annual Compliance Returns']
-      },
-      {
-        id: 'milk-processing', name: 'Milk Processing', fee: 249, color: '#0284c7',
-        topics: ['Raw Milk Composition', 'Platform Tests & Quality', 'Clarification & Filtration', 'Standardization of Fat & SNF', 'Cream Separation', 'Homogenization Principles', 'Pasteurization (LTLT / HTST)', 'UHT & Aseptic Processing', 'Cooling & Bulk Storage', 'CIP Sanitation in Dairy', 'Packaging & Cold Fill', 'Cheese & Curd Basics', 'Butter & Ghee Processing', 'Microbial Spoilage in Milk', 'Dairy HACCP Controls']
-      },
-      {
-        id: 'autoclave-ops', name: 'Autoclave Operations', fee: 199, color: '#475569',
-        topics: ['Steam Sterilization Principles', 'Standard Cycle (121°C / 15 psi)', 'Autoclave Components', 'Gravity vs Pre-Vacuum Cycles', 'Proper Loading Patterns', 'Liquids vs Solids Sterilization', 'Biological Indicators (B. stearothermophilus)', 'Chemical Indicator Strips', 'Bowie-Dick Test', 'D-Value & Z-Value Basics', 'Safe Unloading & PPE', 'Pressure Gauge Calibration', 'Preventive Maintenance', 'Validation & Qualification', 'Documentation & Sterile Logs']
-      },
-      {
-        id: 'cold-chain', name: 'Cold Chain Management', fee: 249, color: '#0891b2',
-        topics: ['Cold Chain Fundamentals', 'Chilled (0–4°C) vs Frozen (-18°C)', 'Temperature Danger Zone', 'Pre-Cooling Techniques', 'Reefer Truck Operations', 'Data Loggers & IoT Sensors', 'Cold Room Airflow & Stacking', 'Thermal Packaging & Gel Packs', 'Cross-Docking Controls', 'Temperature Excursion Response', 'Defrost Cycle Management', 'GDP & Good Storage Practices', 'Energy & Backup Power', 'Cold Chain Validation', 'Audit & Record-Keeping']
-      },
-      {
-        id: 'medical-micro', name: 'Medical Microbiology', fee: 299, color: '#7c3aed',
-        topics: ['Bacterial Structure & Taxonomy', 'Host-Pathogen Interactions', 'Normal Flora vs Pathogens', 'Gram-Positive Cocci', 'Gram-Negative Bacilli', 'Anaerobic Bacteria', 'Mycobacteria & Acid-Fastness', 'Virology Fundamentals', 'Mycology & Fungal Infections', 'Specimen Collection & Transport', 'Culture Media Selection', 'Antibiotic Susceptibility (AST)', 'Antimicrobial Resistance', 'Hospital-Acquired Infections', 'Lab Biosafety Levels (BSL)']
-      },
-      {
-        id: 'pasteurisation', name: 'Pasteurisation', fee: 199, color: '#ea580c',
-        topics: ['History & Purpose of Pasteurisation', 'LTLT (Batch) Pasteurisation', 'HTST (Continuous) Systems', 'Ultra-Pasteurisation & UHT', 'Holding Tube & Flow Diversion', 'Plate Heat Exchanger (PHE)', 'Regeneration Section', 'Target Pathogens (Coxiella burnetii)', 'Alkaline Phosphatase Test', 'Lactoperoxidase & Quality Tests', 'D-Value & Thermal Death Time', 'Fouling & Scaling Control', 'CIP & Post-Process Hygiene', 'Temperature Calibration & Logs', 'CCP Monitoring & Deviations']
-      },
-      {
-        id: 'microscopy', name: 'Microscopy', fee: 199, color: '#4f46e5',
-        topics: ['History of Microscopy', 'Parts of a Compound Microscope', 'Total Magnification & Resolution', 'Numerical Aperture (NA)', 'Oil Immersion (100x) Technique', 'Bright-Field Microscopy', 'Dark-Field Microscopy', 'Phase-Contrast Microscopy', 'Fluorescence Microscopy', 'Electron Microscopy (SEM/TEM)', 'Slide Preparation & Wet Mounts', 'Focusing & Kohler Illumination', 'Measuring with Micrometer', 'Lens Cleaning & Maintenance', 'Troubleshooting Image Issues']
-      },
-      {
-        id: 'gram-stain', name: 'Gram Stain', fee: 149, color: '#9333ea',
-        topics: ['Cell Wall Differences (G+ vs G-)', 'Reagents Overview', 'Smear Preparation & Heat Fixing', 'Step 1: Crystal Violet (Primary)', 'Step 2: Gram’s Iodine (Mordant)', 'Step 3: Alcohol/Acetone Decolorizer', 'Step 4: Safranin (Counterstain)', 'Washing & Blotting Technique', 'Reading Under 100x Oil Immersion', 'Morphology (Cocci, Bacilli, Spirilla)', 'Common Staining Errors', 'Over-Decolorization vs Under-Decolorization', 'Quality Control Strains', 'Clinical Significance', 'Reporting & Documentation']
-      },
-      {
-        id: 'spore-stain', name: 'Spore Stain', fee: 149, color: '#be123c',
-        topics: ['Endospore Structure & Resistance', 'Spore-Forming Genera (Bacillus/Clostridium)', 'Schaeffer-Fulton Method', 'Dorner Method Overview', 'Primary Stain: Malachite Green', 'Role of Heat/Steam Application', 'Decolorizing with Water', 'Counterstain: Safranin', 'Differentiating Spores vs Vegetative Cells', 'Central, Terminal & Subterminal Spores', 'Common Artefacts & Pitfalls', 'Safety Precautions with Heat', 'QC & Reference Slides', 'Industrial Sterility Significance', 'Lab Recording & Reporting']
-      },
-      {
-        id: 'medical-parasitology', name: 'Medical Parasitology', fee: 249, color: '#0d9488',
-        topics: ['Introduction to Parasitology', 'Host Types & Life Cycles', 'Intestinal Protozoa (Entamoeba)', 'Giardia & Cryptosporidium', 'Blood Protozoa (Plasmodium/Malaria)', 'Leishmania & Trypanosoma', 'Cestodes (Tapeworms)', 'Trematodes (Flukes)', 'Intestinal Nematodes (Ascaris)', 'Hookworms & Strongyloides', 'Tissue Nematodes (Filaria)', 'Stool Concentration Methods', 'Peripheral Blood Smear Exam', 'Vector Control & Prevention', 'Lab Safety & Reporting']
-      },
-      {
-        id: 'immunology', name: 'Immunology', fee: 299, color: '#2563eb',
-        topics: ['Innate vs Adaptive Immunity', 'Cells of the Immune System', 'Antigens & Epitopes', 'Antibody Structure & Classes', 'Complement System', 'MHC Class I & II', 'T-Cell Activation & Differentiation', 'B-Cell & Humoral Immunity', 'Cytokines & Chemokines', 'Hypersensitivity Reactions (I–IV)', 'Autoimmunity & Tolerance', 'Vaccines & Immunization', 'ELISA & Serological Assays', 'Flow Cytometry Basics', 'Immunodeficiency Disorders']
-      },
-      {
-        id: 'medical-biochem', name: 'Medical Biochemistry', fee: 299, color: '#047857',
-        topics: ['Carbohydrates & Glycolysis', 'TCA Cycle & Electron Transport', 'Lipids & Lipoproteins', 'Proteins & Amino Acid Metabolism', 'Enzymes & Clinical Kinetics', 'Vitamins & Coenzymes', 'Minerals & Electrolytes', 'Acid-Base Balance & pH', 'Liver Function Tests (LFT)', 'Renal Function Tests (RFT)', 'Cardiac Biomarkers', 'Endocrinology & Hormones', 'Spectrophotometry & Colorimetry', 'Quality Control (LJ Charts)', 'Pre-Analytical Errors']
-      },
-      {
-        id: 'nutrition-dietetics', name: 'Nutrition and Dietetics', fee: 249, color: '#65a30d',
-        topics: ['Macronutrients Overview', 'Carbohydrates & Dietary Fiber', 'Proteins & Amino Acids', 'Fats & Essential Fatty Acids', 'Water-Soluble Vitamins', 'Fat-Soluble Vitamins', 'Major & Trace Minerals', 'Energy Balance & BMR', 'Nutritional Assessment (ABCD)', 'Therapeutic Diets in Hospitals', 'Diabetes & Glycemic Index', 'Renal & Cardiac Nutrition', 'Pediatric & Geriatric Nutrition', 'Food Fortification & Labelling', 'Public Health Nutrition']
-      },
-      {
-        id: 'biotechnology', name: 'Biotechnology', fee: 299, color: '#7e22ce',
-        topics: ['Scope of Modern Biotechnology', 'DNA Structure & Replication', 'Restriction Enzymes & Vectors', 'Recombinant DNA Technology', 'PCR & Thermal Cycling', 'Gel Electrophoresis', 'Bioreactors & Fermentation', 'Downstream Processing', 'Enzyme Engineering', 'Plant Tissue Culture', 'Animal Cell Culture', 'Monoclonal Antibodies', 'CRISPR & Gene Editing', 'Bioinformatics Basics', 'Biosafety & Bioethics']
-      },
-      {
-        id: 'molecular-micro', name: 'Molecular Microbiology', fee: 349, color: '#4338ca',
-        topics: ['Bacterial Genome Organization', 'DNA Extraction & Purification', 'RNA Extraction & cDNA Synthesis', 'Conventional & Multiplex PCR', 'Real-Time PCR (qPCR)', 'Melt Curve Analysis', 'Gel & Capillary Electrophoresis', 'Sanger Sequencing', 'Next-Generation Sequencing (NGS)', 'Whole-Genome Sequencing (WGS)', '16S rRNA Metagenomics', 'Molecular Typing (MLST / PFGE)', 'Primer Design Basics', 'Contamination Control in PCR Lab', 'Bioinformatic Interpretation']
-      },
-      {
-        id: 'basic-labelling-pkg', name: 'Basic Labelling and Packaging', fee: 199, color: '#059669',
-        topics: ['Purpose of Food Labelling', 'Primary vs Secondary Packaging', 'Product Name & Description', 'Ingredient List (Descending Order)', 'Veg / Non-Veg Symbol Rules', 'Net Quantity Declaration', 'Manufacturer & FSSAI License No.', 'Date of Manufacture & Best Before', 'Batch / Lot Code Identification', 'Country of Origin', 'Basic Allergen Mention', 'Storage Instructions', 'Food-Grade Packaging Materials', 'Tamper-Evident Seals', 'Basic Label Compliance Checklist']
-      },
-      {
-        id: 'adv-labelling-pkg', name: 'Advance Labelling and Packaging', fee: 299, color: '#0f766e',
-        topics: ['FSSAI Labelling & Display Regs 2020', 'Nutritional Information Per 100g/Serve', 'RDA % Calculation & Front-of-Pack', 'Health & Nutrition Claims', 'Fortified Food (+F) Logo Rules', 'Organic (Jaivik Bharat) Labelling', 'Allergen Thresholds & Advisory', 'Food Additives & INS Numbers', 'Active & Intelligent Packaging', 'Modified Atmosphere Packaging (MAP)', 'Barrier Properties (OTR/WVTR)', 'Migration Testing of Packaging', 'Shelf-Life & Packaging Compatibility', 'Export Labelling Requirements', 'Label Audit & Misbranding Penalties']
-      },
-      {
-        id: 'fssai-hypermarket-basic', name: 'FSSAI Rules for Hypermarket (Basic Course)', fee: 199, color: '#0369a1',
-        topics: ['FSSAI Registration vs License', 'Display of FSSAI License & Hygiene Rating', 'Personal Hygiene of Retail Staff', 'Receiving & Vendor Verification', 'Chilled & Frozen Display Cabinets', 'Temperature Danger Zone in Retail', 'FIFO / FEFO Shelf Rotation', 'Segregation of Food & Non-Food Items', 'Allergen & Ready-to-Eat Handling', 'Dry Storage & Pallet Clearance', 'Pest Control in Retail Aisles', 'Cleaning & Sanitation Schedules', 'Handling Expired & Damaged Stock', 'Customer Complaint Logging', 'Basic Retail Inspection Readiness']
-      },
-      {
-        id: 'fssai-hypermarket-adv', name: 'FSSAI Rules for Hypermarket (Advance Course)', fee: 299, color: '#1d4ed8',
-        topics: ['Schedule IV Part II Retail Requirements', 'In-Store Bakery & Deli Controls', 'Live Meat, Fish & Poultry Counters', 'Cold Chain Validation & Data Logging', 'Food Safety Supervisor (FoSTaC) Mandate', 'Third-Party Vendor Audit Program', 'Traceability & Rapid Recall in Retail', 'Repacking & Loose Food Labelling Rules', 'Allergen Cross-Contact Prevention', 'Water Potability & Ice Machine Hygiene', 'Waste Management & Grease Traps', 'Improvement Notices & Legal Compliance', 'Food Testing & Sampling Protocol', 'Internal Hygiene Audit & CAPA', 'Executive Retail Compliance Review']
-      },
-      {
-        id: 'fssai-milk-basic', name: 'FSSAI Rules for Manufacturing of Milk (Basic Course)', fee: 199, color: '#0284c7',
-        topics: ['Scope of FSSAI Dairy Rules', 'Raw Milk Receiving & Platform Tests', 'Fat & SNF Standards Basics', 'Milk Filtration & Clarification', 'Chilling at 4°C & Storage Tanks', 'Basic Pasteurisation (LTLT / HTST)', 'Homogenization Overview', 'CIP Cleaning Basics', 'Personal Hygiene in Dairy Plant', 'Water Quality for Dairy Processing', 'Packaging & Cold Fill Controls', 'Date Coding & Batch Numbering', 'Pest Control in Dairy Facility', 'Adulteration Screening Basics', 'Dairy Daily Hygiene Records']
-      },
-      {
-        id: 'fssai-milk-adv', name: 'FSSAI Rules for Manufacturing of Milk (Advance Course)', fee: 299, color: '#1e40af',
-        topics: ['FSSAI Schedule IV Part III (Dairy)', 'Legal Standards for Milk Variants', 'HTST Holding Tube & FDV Validation', 'UHT & Aseptic Tank Integrity', 'Alkaline Phosphatase & Peroxidase Tests', 'Residue Limits (Antibiotics & Aflatoxin M1)', 'Automated CIP Validation & Verification', 'Microbiological Limits for Milk', 'Environmental Monitoring (Listeria)', 'Cold Chain & Reefer Dispatch Control', 'Traceability & Mass Balance in Dairy', 'Allergen & Cross-Contact Controls', 'Lab Calibration & NABL Testing', 'Recall Mock Drill in Dairy Plants', 'Regulatory Audits & Documentation']
-      },
-      {
-        id: 'paneer-mfg', name: 'Paneer Manufacturing & Quality', fee: 249, color: '#0d9488',
-        topics: ['FSSAI Standards for Paneer', 'Milk Selection & Standardization', 'Heating & Pasteurisation Step', 'Coagulation & Acidulants (Citric/Whey)', 'Whey Separation & Draining', 'Pressing & Block Formation', 'Chilling in Potable Cold Water', 'Cutting & Yield Optimization', 'Vacuum / MAP Packaging', 'Moisture & Fat Determination', 'Texture & Sensory Evaluation', 'Microbiological Hazards in Paneer', 'Cold Chain Storage (≤ 4°C)', 'Shelf-Life Extension Controls', 'HACCP & Sanitation in Paneer Line']
-      },
-      {
-        id: 'rasgulla-mfg', name: 'Rasgulla Manufacturing & Hygiene', fee: 249, color: '#be123c',
-        topics: ['Traditional & Commercial Rasgulla', 'Milk Boiling & Chhena Preparation', 'Coagulant Control & Draining', 'Kneading & Ball Forming Hygiene', 'Sugar Syrup Brix & Clarity Control', 'Cooking & Sponginess Optimization', 'Cooling & Post-Cooking Hygiene', 'Canning / Cup Filling & Sealing', 'Thermal Sterilization (Retort) Basics', 'Water Activity & Syrup Preservation', 'Microbial Spoilage (Yeast & Mould)', 'Personal Hygiene & Glove Controls', 'Packaging Integrity & Leak Testing', 'Labeling & Storage Guidelines', 'HACCP & CCPs in Rasgulla Line']
-      },
-      {
-        id: 'biscuits-mfg', name: 'Biscuits Manufacturing', fee: 249, color: '#b45309',
-        topics: ['Raw Materials (Flour, Sugar, Fat)', 'Incoming Quality & Pest Control', 'Sieving & Foreign Body Control', 'Mixing & Dough Rheology', 'Lamination, Sheeting & Moulding', 'Baking Tunnel Temperature Zones', 'Moisture Reduction & Water Activity', 'Cooling Conveyor Hygiene', 'Stacking & Packaging Line', 'Metal Detector & X-Ray CCPs', 'Allergen Control (Gluten, Soy, Dairy)', 'Shelf-Life & Rancidity Prevention', 'Breakage & Packaging Defects', 'Bakery Labelling & Nutrition', 'GMP & HACCP in Biscuit Plant']
-      },
-      {
-        id: 'dates-biscuits-mfg', name: 'Dates Stuffed Biscuits Manufacturing', fee: 249, color: '#92400e',
-        topics: ['Product Overview & Spec Definition', 'Dates Paste Receiving & Quality', 'Pit / Foreign Material Detection', 'Dates Paste Moisture & Aw Control', 'Dough Formulation & Fat Ratio', 'Co-Extrusion & Stuffing Accuracy', 'Baking Profile for Stuffed Biscuits', 'Core Temperature & Kill Step', 'Cooling & Condensation Control', 'Packaging Barrier Requirements', 'Mycotoxin & Mould Prevention', 'Allergen & Sugar Declaration', 'Sensory & Texture Quality Checks', 'Traceability of Dates & Flour', 'HACCP & Critical Limits']
-      },
-      {
-        id: 'jam-mfg', name: 'Jam Manufacturing', fee: 249, color: '#9f1239',
-        topics: ['FSSAI Standards for Jam', 'Fruit Selection, Washing & Sorting', 'Pulping & Straining', 'Sugar, Pectin & Acid Balance', 'Boiling & Evaporation Control', 'TSS (Brix ≥ 65%) Measurement', 'pH Control (2.8–3.2) for Gelation', 'Hot Filling Temperature (≥ 85°C)', 'Jar Sterilization & Capping', 'Vacuum Formation & Headspace', 'Cooling & Condensation Hygiene', 'Yeast, Mould & Spoilage Control', 'Preservative Limits (If Permitted)', 'Labelling & Fruit Content Claims', 'HACCP & Quality Records']
-      },
-      {
-        id: 'water-based-juices', name: 'Water Based Juices', fee: 249, color: '#0891b2',
-        topics: ['FSSAI Beverage Classification', 'Treated Water Standards (IS 14543/10500)', 'RO & UV Water Treatment Controls', 'Syrup / Concentrate Blending', 'Sweeteners, Acids & Flavors Limits', 'Filtration & Homogenization', 'Pasteurisation Time-Temp Control', 'Hot Fill / Cold Aseptic Filling', 'Bottle & Cap Sterilization', 'TSS (Brix), pH & Acidity Testing', 'Microbiological Testing (TPC/Coliform)', 'Packaging Leak & Seal Integrity', 'CIP Sanitation of Beverage Lines', 'Labelling & Misleading Claims', 'HACCP & Batch Traceability']
-      },
-      {
-        id: 'milk-shakes', name: 'Milk Shakes', fee: 249, color: '#7c3aed',
-        topics: ['FSSAI Standards for Flavored Milk/Shakes', 'Milk Base Standardization', 'Stabilizers & Emulsifiers', 'Sweeteners, Cocoa & Fruit Flavors', 'Homogenization & Viscosity Control', 'Pasteurisation vs UHT Processing', 'Aseptic Filling & Cold Chain', 'CIP Cleaning & Allergen Changeover', 'Shelf-Life & Phase Separation', 'Fat, SNF & Protein Analysis', 'Microbiological Safety (Bacillus/E. coli)', 'Packaging Material Selection', 'Nutritional & Added Sugar Labelling', 'Sensory & Organoleptic QC', 'HACCP in Ready-to-Drink Dairy']
-      },
-      {
-        id: 'carbonated-beverages', name: 'Carbonated Beverages', fee: 299, color: '#4f46e5',
-        topics: ['FSSAI Standards for Carbonated Water', 'Raw Water Treatment & Polishing', 'Sugar Syrup Preparation & Filtration', 'Flavor & Concentrate Batching', 'De-aeration & Carbonation (CO₂ Volumes)', 'Proportioning & Blending Control', 'Bottle Washing & Rinsing', 'Counter-Pressure Filling & Capping', 'CO₂ Pressure & Leak Testing', 'Brix, Acidity & Microbiological QC', 'Permitted Preservatives & Colors', 'Packaging Date Coding & Inspection', 'CIP & Beverage Line Sanitation', 'Caffeine & Warning Labels', 'HACCP & Recall Readiness']
-      },
-      {
-        id: 'micro-media-prep', name: 'Microbiology Media Preparation', fee: 249, color: '#047857',
-        topics: ['Types of Culture Media', 'Dehydrated Media Storage & Handling', 'Weighing & Rehydration in Distilled Water', 'Dissolving & Heating Safely', 'pH Adjustment Before Sterilization', 'Dispensing into Flasks & Tubes', 'Autoclaving (121°C / 15 psi / 15 min)', 'Water Bath Cooling (45–50°C)', 'Adding Heat-Sensitive Supplements', 'Pouring Petri Plates Aseptically', 'Preventing Condensation & Bubbles', 'Storage Conditions (2–8°C)', 'Quality Control (Sterility & Fertility)', 'Disposing Spent Media Safely', 'Media Prep Log & Documentation']
-      },
-      {
-        id: 'food-formulation-fssai', name: 'Food Formulation as per FSSAI Rules', fee: 299, color: '#65a30d',
-        topics: ['FSSAI Food Product Standards', 'Vertical vs Horizontal Standards', 'Permitted Food Additives (GMP/Max Limits)', 'Sweeteners, Colors & Preservatives', 'Emulsifiers, Stabilizers & Thickeners', 'Proprietary Food Approval Rules', 'Nutraceuticals & Health Supplements', 'Food Fortification Formulation', 'Allergen Substitution & Reformulation', 'Shelf-Life Stability Design', 'Nutritional Profiling & Calculation', 'Water Activity & pH Hurdle Design', 'Pilot Trial & Sensory Validation', 'Ingredient Specification Sheets', 'Compliance Sign-off Before Launch']
-      },
-      {
-        id: 'food-spec-fssai', name: 'Food Specification as per FSSAI Rules', fee: 299, color: '#0f766e',
-        topics: ['Structure of a Legal Food Spec', 'Physical & Organoleptic Parameters', 'Chemical & Compositional Limits', 'Fat, Protein, Moisture & Ash Specs', 'Contaminants, Toxins & Heavy Metals', 'Pesticide & Antibiotic Residue Limits', 'Packaging & Migration Specifications', 'Allergen & GMO Declarations', 'Storage & Shelf-Life Specifications', 'Sampling Plans & Test Methods', 'COA Verification Against Specs', 'Supplier Spec Approval Process', 'Non-Conformance & Rejection Criteria', 'Revision Control & Change Management', 'Audit-Ready Spec Documentation']
-      },
-      {
-        id: 'micro-standards-fssai', name: 'Microbiology Standards as per FSSAI', fee: 299, color: '#15803d',
-        topics: ['FSSAI Appendix B Micro Standards', 'Process Hygiene Criteria vs Food Safety', 'Sampling Plans (n, c, m, M)', 'Total Plate Count (TPC / APC)', 'Coliforms & Enterobacteriaceae', 'Escherichia coli Limits', 'Yeast & Mould Counts', 'Salmonella (Absent in 25g/ml)', 'Listeria monocytogenes Limits', 'Staphylococcus aureus & Enterotoxins', 'Bacillus cereus & Clostridium', 'Vibrio cholerae in Seafood', 'Water Microbiology (IS 10500/14543)', 'Accredited Lab Testing & Reporting', 'Handling Micro Out-of-Spec Results']
-      },
-      {
-        id: 'imp-bacteria-med-micro', name: 'Important Bacteria in Medical Microbiology Samples', fee: 299, color: '#9333ea',
-        topics: ['Specimen Types & Collection Hygiene', 'Staphylococcus aureus & MRSA', 'Streptococcus pyogenes & pneumoniae', 'Enterococcus Species', 'Escherichia coli (UPEC / EHEC)', 'Klebsiella & Enterobacter', 'Pseudomonas aeruginosa', 'Salmonella & Shigella in Stool', 'Vibrio cholerae', 'Proteus, Providencia & Morganella', 'Neisseria gonorrhoeae & meningitidis', 'Haemophilus influenzae', 'Mycobacterium tuberculosis', 'Clostridium difficile & tetani', 'Identification & Reporting Workflow']
-      }
-    ];
+    // Build 15 visual slides + 40 MCQs per course cleanly
+    const COURSES = COURSE_DEFS.map((def) => {
+      const lessons = def.topics.map((topic, i) => ({
+        title: `Slide ${i + 1}: ${topic}`,
+        summary: `Core competency module for ${def.name} focusing on practical implementation, compliance standards, and verification of ${topic.toLowerCase()}.`,
+        points: [
+          `Understand regulatory and industry expectations for ${topic}.`,
+          `Identify key monitoring points, documentation, and corrective actions.`,
+          `Apply best practices to prevent deviations and ensure audit readiness.`
+        ],
+        accent: def.color,
+        num: i + 1
+      }));
 
-    const GENERATED_COURSES = EXTRA_COURSE_DEFS.map((def) => ({
-      id: def.id,
-      title: {
-        en: `${def.name} (40 Qs)`,
-        ta: `${def.name} (40 Qs)`,
-        hi: `${def.name} (40 Qs)`
-      },
-      fee: def.fee,
-      studyMinutes: 30,
-      quizMinutes: 35,
-      passMark: 70,
-      razorpayLink: 'https://razorpay.me/@inleadmanagementservices',
-      lessons: def.topics.map((topic, idx) => ({
-        id: `${def.id}-l-${idx + 1}`,
-        title: {
-          en: `${idx + 1}. ${topic}`,
-          ta: `${idx + 1}. ${topic}`,
-          hi: `${idx + 1}. ${topic}`
-        },
-        duration: '2 min read',
-        color: def.color,
-        videoUrl: '',
-        content: {
-          en: [
-            `Core Principle: Master the fundamentals of "${topic}" as applied in ${def.name}.`,
-            `Technical Control: Implement standardized operating procedures, calibrated monitoring, and documented verification.`,
-            `Industry Best Practice: Review records regularly, identify deviations early, and execute corrective actions promptly.`
-          ],
-          ta: [
-            `முக்கிய கோட்பாடு: ${def.name} துறையில் "${topic}" என்பதன் அடிப்படைகளைக் கற்றுக்கொள்ளுங்கள்.`,
-            `தொழில்நுட்பக் கட்டுப்பாடு: நிலையான நடைமுறைகள் (SOP) மற்றும் சரிபார்ப்புப் பதிவுகளைப் பராமரிக்கவும்.`,
-            `சிறந்த நடைமுறை: குறைபாடுகளை உடனுக்குடன் கண்டறிந்து திருத்த நடவடிக்கை எடுக்கவும்.`
-          ],
-          hi: [
-            `मुख्य सिद्धांत: ${def.name} में "${topic}" के मूल सिद्धांतों को समझें।`,
-            `तकनीकी नियंत्रण: मानक संचालन प्रक्रियाओं (SOP) और सत्यापित रिकॉर्ड का पालन करें।`,
-            `सर्वोत्तम अभ्यास: किसी भी विचलन की तुरंत पहचान करें और सुधारात्मक कार्रवाई करें।`
-          ]
-        }
-      })),
-      quiz: Array.from({ length: 40 }, (_, i) => {
+      const quiz = Array.from({ length: 40 }, (_, i) => {
         const topic = def.topics[i % def.topics.length];
-        const qTypes = [
-          {
-            q: `In ${def.name}, which practice best ensures compliance with "${topic}"?`,
-            a: `Following validated SOPs, calibrated monitoring, and maintaining accurate records`
-          },
-          {
-            q: `What is the primary objective of "${topic}" within ${def.name}?`,
-            a: `To ensure safety, reliability, technical accuracy, and regulatory compliance`
-          },
-          {
-            q: `When a deviation occurs related to "${topic}" in ${def.name}, what is the immediate required action?`,
-            a: `Segregate affected items, investigate root cause, apply corrective action, and document it`
-          }
-        ];
-        const chosen = qTypes[i % qTypes.length];
+        const correct = `Verify ${topic.toLowerCase()} against documented standards and maintain records`;
         return {
-          id: `${def.id}-q-${i + 1}`,
-          question: {
-            en: `${chosen.q} (Topic: ${topic})`,
-            ta: `${chosen.q} (தலைப்பு: ${topic})`,
-            hi: `${chosen.q} (विषय: ${topic})`
-          },
-          options: {
-            en: [
-              chosen.a,
-              'Ignore the requirement during peak operational hours',
-              'Rely solely on unverified visual checks without documentation',
-              'Skip routine verification and wait for the annual external audit'
-            ],
-            ta: [
-              chosen.a,
-              'Ignore the requirement during peak operational hours',
-              'Rely solely on unverified visual checks without documentation',
-              'Skip routine verification and wait for the annual external audit'
-            ],
-            hi: [
-              chosen.a,
-              'Ignore the requirement during peak operational hours',
-              'Rely solely on unverified visual checks without documentation',
-              'Skip routine verification and wait for the annual external audit'
-            ]
-          },
+          q: `Q${i + 1}. In ${def.name}, which practice best ensures compliance regarding "${topic}"?`,
+          options: [
+            correct,
+            `Skip monitoring unless a customer files a formal complaint`,
+            `Rely only on visual memory without maintaining logs`,
+            `Delegate verification entirely to untrained temporary staff`
+          ],
           answer: 0
         };
-      })
-    }));
+      });
 
-    PILOT_COURSES.push(...GENERATED_COURSES);
+      return {
+        ...def,
+        lessons,
+        quiz,
+        passMark: 70,
+        quizMinutes: 30
+      };
+    });
+
+    const UI_TEXT = {
+      en: {
+        register: 'Register to Start Learning',
+        langLabel: 'Language / மொழி / भाषा',
+        courseLabel: 'Select Course / Assessment',
+        nameLabel: 'Full Name (Printed on Certificate)',
+        emailLabel: 'Email Address',
+        phoneLabel: 'Phone Number (Optional)',
+        startBtn: 'Start Learning →',
+        heroTitle: 'Food Safety & Professional Certification Academy',
+        heroSub: 'Advance your career in food safety, quality assurance, dairy, catering, and microbiology with structured industry-aligned assessments and QR-verified credentials.'
+      },
+      ta: {
+        register: 'கற்கத் தொடங்க பதிவு செய்யவும்',
+        langLabel: 'மொழி / Language / भाषा',
+        courseLabel: 'பாடத்திட்டத்தைத் தேர்ந்தெடுக்கவும்',
+        nameLabel: 'முழுப் பெயர் (சான்றிதழில் வரும்)',
+        emailLabel: 'மின்னஞ்சல் முகவரி',
+        phoneLabel: 'தொலைபேசி எண் (விருப்பத்திற்குரியது)',
+        startBtn: 'கற்கத் தொடங்கு →',
+        heroTitle: 'உணவுப் பாதுகாப்பு & தொழில்முறை சான்றிதழ் அகாடமி',
+        heroSub: 'உணவுப் பாதுகாப்பு, தரக் கட்டுப்பாடு, பால்வளம், கேட்டரிங் மற்றும் நுண்ணுயிரியல் துறைகளில் உங்கள் தொழில் வளர்ச்சியை உயர்த்த QR-சரிபார்க்கப்பட்ட சான்றிதழ்களைப் பெறுங்கள்.'
+      },
+      hi: {
+        register: 'सीखना शुरू करने के लिए पंजीकरण करें',
+        langLabel: 'भाषा / Language / மொழி',
+        courseLabel: 'कोर्स / मूल्यांकन चुनें',
+        nameLabel: 'पूरा नाम (प्रमाणपत्र पर मुद्रित)',
+        emailLabel: 'ईमेल पता',
+        phoneLabel: 'फ़ोन नंबर (वैकल्पिक)',
+        startBtn: 'सीखना शुरू करें →',
+        heroTitle: 'खाद्य सुरक्षा और व्यावसायिक प्रमाणन अकादमी',
+        heroSub: 'खाद्य सुरक्षा, गुणवत्ता आश्वासन, डेयरी, कैटरिंग और माइक्रोबायोलॉजी में अपने करियर को आगे बढ़ाएं और QR-सत्यापित प्रमाणपत्र प्राप्त करें।'
+      }
+    };
 
     function App() {
-      const [step, setStep] = useState('home'); // 'home' | 'learn' | 'quiz' | 'payment' | 'certificate'
-      const [lang, setLang] = useState('en'); // 'en' | 'ta' | 'hi'
-      const [selectedCourseId, setSelectedCourseId] = useState(PILOT_COURSES[0].id);
-
+      const [lang, setLang] = useState('en');
+      const [step, setStep] = useState('home'); // 'home' | 'learn' | 'quiz' | 'payment' | 'certificate' | 'admin'
+      const [selectedCourseId, setSelectedCourseId] = useState(COURSES[0].id);
       const [learnerName, setLearnerName] = useState('');
       const [learnerEmail, setLearnerEmail] = useState('');
       const [learnerPhone, setLearnerPhone] = useState('');
 
-      const [completedLessons, setCompletedLessons] = useState([]);
       const [activeLessonIdx, setActiveLessonIdx] = useState(0);
+      const [completedLessons, setCompletedLessons] = useState([]);
 
+      const [shuffledQuiz, setShuffledQuiz] = useState([]);
       const [answers, setAnswers] = useState({});
       const [quizSubmitted, setQuizSubmitted] = useState(false);
+      const [timeLeft, setTimeLeft] = useState(1800);
 
-      const [paymentMethod, setPaymentMethod] = useState('upi');
+      const [couponInput, setCouponInput] = useState('');
+      const [appliedCoupon, setAppliedCoupon] = useState(null);
       const [utrInput, setUtrInput] = useState('');
       const [isPaying, setIsPaying] = useState(false);
       const [isPaid, setIsPaid] = useState(false);
@@ -853,96 +192,89 @@
       const [certId, setCertId] = useState('');
       const [signatoryImg, setSignatoryImg] = useState('./e%20sign%20siraj.jpeg');
 
+      const [lookupQuery, setLookupQuery] = useState('');
+      const [lookupResult, setLookupResult] = useState(null);
+
+      const [showAdminLogin, setShowAdminLogin] = useState(false);
+      const [adminPass, setAdminPass] = useState('');
+      const [isAdmin, setIsAdmin] = useState(false);
+      const [records, setRecords] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('inlead_academy_records') || '[]'); } catch { return []; }
+      });
+
       const [toast, setToast] = useState('');
       const notify = (msg) => {
         setToast(msg);
         setTimeout(() => setToast(''), 3500);
       };
 
+      const t = UI_TEXT[lang];
       const activeCourse = useMemo(
-        () => PILOT_COURSES.find((c) => c.id === selectedCourseId) || PILOT_COURSES[0],
+        () => COURSES.find((c) => c.id === selectedCourseId) || COURSES[0],
         [selectedCourseId]
       );
-      const LESSONS = useMemo(() => {
-        const base = activeCourse.lessons || [];
-        if (base.length >= 15) return base;
-        const expanded = [...base];
-        const topics = [
-          'Food Safety Fundamentals & Scope',
-          'Biological, Chemical & Physical Hazards',
-          'Personal Hygiene & Handwashing SOP',
-          'Cross-Contamination & Color Coding',
-          'Temperature Control & Danger Zone',
-          'Receiving & Raw Material Inspection',
-          'Cold Storage, Chiller & Freezer Rules',
-          'Cooking, Cooling & Reheating Controls',
-          'Cleaning, Sanitation & CIP Basics',
-          'Pest Control & Facility Hygiene',
-          'Allergen Management & Labelling',
-          'Traceability, FIFO & FEFO Systems',
-          'Documentation & Monitoring Records',
-          'Corrective Actions & Root Cause Analysis',
-          'Verification, Audits & Assessment Readiness'
-        ];
-        const colors = ['#059669', '#0f766e', '#0369a1', '#7c3aed', '#b45309'];
-        for (let i = base.length; i < 15; i++) {
-          const topic = topics[i] || `Module ${i + 1}`;
-          const accent = colors[i % colors.length];
-          expanded.push({
-            id: `${activeCourse.id}-slide-${i + 1}`,
-            title: {
-              en: `${i + 1}. ${topic}`,
-              ta: `${i + 1}. ${topic}`,
-              hi: `${i + 1}. ${topic}`
-            },
-            duration: '2 min read',
-            color: accent,
-            videoUrl: '',
-            content: {
-              en: [
-                `Core Objective: Understand how "${topic}" applies directly to ${activeCourse.title.en}.`,
-                `Key Control Point: Always verify compliance using documented checklists, calibrated instruments, and visual inspections.`,
-                `Action Step: Record any deviation immediately and escalate to the food safety supervisor for corrective action.`
-              ],
-              ta: [
-                `முக்கிய நோக்கம்: "${topic}" எவ்வாறு ${activeCourse.title.ta} உடன் தொடர்புடையது என்பதைப் புரிந்துகொள்ளுதல்.`,
-                `கட்டுப்பாட்டு முறை: எப்போதும் ஆவணப்படுத்தப்பட்ட சரிபார்ப்புப் பட்டியல்கள் மற்றும் கருவிகள் மூலம் உறுதிப்படுத்தவும்.`,
-                `நடவடிக்கை: குறைபாடுகளை உடனடியாகப் பதிவு செய்து திருத்த நடவடிக்கை எடுக்கவும்.`
-              ],
-              hi: [
-                `मुख्य उद्देश्य: समझें कि "${topic}" सीधे ${activeCourse.title.hi} पर कैसे लागू होता है।`,
-                `नियंत्रण बिंदु: हमेशा चेकलिस्ट और कैलिब्रेटेड उपकरणों से अनुपालन सत्यापित करें।`,
-                `सुधारात्मक कदम: किसी भी विचलन को तुरंत रिकॉर्ड करें और पर्यवेक्षक को सूचित करें।`
-              ]
+
+      const QUIZ_QUESTIONS = shuffledQuiz.length > 0 ? shuffledQuiz : activeCourse.quiz;
+      const FINAL_FEE = useMemo(() => {
+        if (!appliedCoupon) return activeCourse.fee;
+        if (appliedCoupon.type === 'percent') return Math.max(1, Math.round(activeCourse.fee * (1 - appliedCoupon.value / 100)));
+        return Math.max(1, activeCourse.fee - appliedCoupon.value);
+      }, [activeCourse.fee, appliedCoupon]);
+
+      useEffect(() => {
+        if (step !== 'quiz' || quizSubmitted || timeLeft <= 0) return;
+        const timer = setInterval(() => {
+          setTimeLeft((prev) => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              setQuizSubmitted(true);
+              notify('Time is up! Quiz auto-submitted.');
+              return 0;
             }
+            return prev - 1;
           });
-        }
-        return expanded;
-      }, [activeCourse]);
-      const QUIZ_QUESTIONS = activeCourse.quiz;
-      const COURSE_FEE = activeCourse.fee;
-      const PASS_PERCENT = activeCourse.passMark;
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [step, quizSubmitted, timeLeft]);
+
+      const formatTimer = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
+      const prepareShuffledQuiz = () => {
+        const qs = [...activeCourse.quiz]
+          .sort(() => Math.random() - 0.5)
+          .map((q) => {
+            const indexed = q.options.map((opt, idx) => ({ opt, isCorrect: idx === q.answer }));
+            indexed.sort(() => Math.random() - 0.5);
+            return {
+              q: q.q,
+              options: indexed.map((x) => x.opt),
+              answer: indexed.findIndex((x) => x.isCorrect)
+            };
+          });
+        setShuffledQuiz(qs);
+        setTimeLeft(activeCourse.quizMinutes * 60);
+      };
 
       const scoreData = useMemo(() => {
         let correct = 0;
-        QUIZ_QUESTIONS.forEach((q) => {
-          if (answers[q.id] === q.answer) correct += 1;
+        QUIZ_QUESTIONS.forEach((q, idx) => {
+          if (answers[idx] === q.answer) correct += 1;
         });
         const percent = QUIZ_QUESTIONS.length ? Math.round((correct / QUIZ_QUESTIONS.length) * 100) : 0;
-        return { correct, total: QUIZ_QUESTIONS.length, percent, passed: percent >= PASS_PERCENT };
-      }, [answers, QUIZ_QUESTIONS, PASS_PERCENT]);
+        return { correct, total: QUIZ_QUESTIONS.length, percent, passed: percent >= activeCourse.passMark };
+      }, [answers, QUIZ_QUESTIONS, activeCourse.passMark]);
 
-      const toggleLessonComplete = (id) => {
-        setCompletedLessons((prev) =>
-          prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-        );
+      const saveRecord = (rec) => {
+        setRecords((prev) => {
+          const next = [rec, ...prev.filter((r) => r.certId !== rec.certId)];
+          try { localStorage.setItem('inlead_academy_records', JSON.stringify(next)); } catch {}
+          return next;
+        });
       };
 
       const handleStartCourse = (e) => {
         e.preventDefault();
-        if (!learnerName.trim() || !learnerEmail.trim()) {
-          return notify('Please enter your full name and email to begin.');
-        }
+        if (!learnerName.trim() || !learnerEmail.trim()) return notify('Please enter your full name and email.');
         setCompletedLessons([]);
         setActiveLessonIdx(0);
         setAnswers({});
@@ -950,361 +282,414 @@
         setIsPaid(false);
         setPaymentId('');
         setUtrInput('');
+        setAppliedCoupon(null);
+        setCouponInput('');
+        prepareShuffledQuiz();
         setStep('learn');
       };
 
-      const handleSubmitQuiz = () => {
-        if (Object.keys(answers).length < QUIZ_QUESTIONS.length) {
-          return notify('Please answer all questions before submitting.');
+      const handleApplyCoupon = () => {
+        const code = couponInput.trim().toUpperCase();
+        if (COUPON_CODES[code]) {
+          setAppliedCoupon({ code, ...COUPON_CODES[code] });
+          notify(`Coupon ${code} applied (${COUPON_CODES[code].label})!`);
+        } else {
+          setAppliedCoupon(null);
+          notify('Invalid coupon. Try INLEAD10, STUDENT20, or COMBO50.');
         }
-        setQuizSubmitted(true);
       };
 
-      const handleSimulatePayment = () => {
-        const cleanRef = utrInput.trim();
-        if (cleanRef.length < 6) {
-          return notify('Please enter your Razorpay Payment ID / UPI UTR (min 6 characters) to verify payment.');
-        }
+      const handleVerifyPayment = () => {
+        const ref = utrInput.trim();
+        if (ref.length < 6) return notify('Enter your valid Razorpay Payment ID / UPI UTR (min 6 characters).');
         setIsPaying(true);
         setTimeout(() => {
           const cid = 'CERT-INL-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
-          setPaymentId(cleanRef);
+          setPaymentId(ref);
           setCertId(cid);
           setIsPaid(true);
           setIsPaying(false);
+          saveRecord({
+            certId: cid,
+            name: learnerName,
+            email: learnerEmail,
+            phone: learnerPhone,
+            courseTitle: activeCourse.name,
+            score: scoreData.percent,
+            feePaid: FINAL_FEE,
+            coupon: appliedCoupon?.code || '',
+            paymentId: ref,
+            date: new Date().toLocaleDateString('en-IN')
+          });
           setStep('certificate');
-          notify('Payment reference verified! Your certificate is ready.');
-        }, 1000);
+          notify('Payment verified! Certificate unlocked.');
+        }, 900);
       };
 
-      const progressPct = Math.round((completedLessons.length / LESSONS.length) * 100);
+      const handleSignatoryUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          if (typeof ev.target?.result === 'string') {
+            setSignatoryImg(ev.target.result);
+            notify('Authorized Signatory updated!');
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleLookupCert = (e) => {
+        e.preventDefault();
+        const q = lookupQuery.trim().toLowerCase();
+        if (!q) return notify('Enter Certificate ID or Email.');
+        const found = records.find(
+          (r) => (r.certId && r.certId.toLowerCase() === q) || (r.email && r.email.toLowerCase() === q)
+        );
+        setLookupResult(found || 'not_found');
+      };
+
+      const handleAdminLogin = (e) => {
+        e.preventDefault();
+        if (adminPass === 'inleadadmin2026') {
+          setIsAdmin(true);
+          setShowAdminLogin(false);
+          setAdminPass('');
+          setStep('admin');
+        } else {
+          notify('Incorrect Admin passcode.');
+        }
+      };
+
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(
+        `INLEAD VERIFIED | ID:${certId} | Name:${learnerName} | Course:${activeCourse.name} | Score:${scoreData.percent}% | Ref:${paymentId}`
+      )}`;
+
+      const currentLesson = activeCourse.lessons[activeLessonIdx] || activeCourse.lessons[0];
+      const progressPct = Math.round((completedLessons.length / activeCourse.lessons.length) * 100);
 
       return (
         <div className="min-h-screen flex flex-col">
           {/* Header */}
           <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-            <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setStep('home')}>
-                <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-extrabold text-sm shadow">
                   IL
                 </div>
                 <div>
-                  <h1 className="font-bold text-sm sm:text-base text-slate-900 leading-tight">InLead Academy</h1>
-                  <p className="text-[11px] text-emerald-700 font-medium">Food Safety Certification</p>
+                  <h1 className="font-bold text-sm leading-tight text-slate-900">InLead Academy</h1>
+                  <p className="text-[11px] text-slate-500">Professional Certification Portal</p>
                 </div>
               </div>
 
               <div className="hidden md:flex items-center gap-2 text-xs font-semibold">
-                {[
-                  { id: 'learn', label: '1. Learn' },
-                  { id: 'quiz', label: '2. Quiz' },
-                  { id: 'payment', label: '3. Pay' },
-                  { id: 'certificate', label: '4. Certificate' }
-                ].map((s) => (
-                  <span
-                    key={s.id}
-                    className={`px-3 py-1 rounded-full ${
-                      step === s.id
-                        ? 'bg-emerald-700 text-white'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {s.label}
-                  </span>
-                ))}
+                {['1. Learn', '2. Quiz', '3. Pay', '4. Certificate'].map((label, i) => {
+                  const steps = ['learn', 'quiz', 'payment', 'certificate'];
+                  const active = step === steps[i];
+                  return (
+                    <span key={label} className={`px-3 py-1 rounded-full ${active ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                      {label}
+                    </span>
+                  );
+                })}
               </div>
 
-              {learnerName && (
-                <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full truncate max-w-[140px]">
-                  {learnerName}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {learnerName && (
+                  <span className="hidden sm:inline text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full truncate max-w-[140px]">
+                    {learnerName}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => (isAdmin ? setStep('admin') : setShowAdminLogin(true))}
+                  className="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full"
+                >
+                  {isAdmin ? 'Admin Panel' : 'Admin'}
+                </button>
+              </div>
             </div>
           </header>
 
-          {/* Main Content */}
-          <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
-            {/* STEP 0: HOME / REGISTRATION */}
+          <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-10">
+            {/* HOME */}
             {step === 'home' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-6 sm:py-10">
-                <div className="lg:col-span-7 space-y-5">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-7 space-y-6">
                   <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
                     Verified Online Training Program
                   </span>
-                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
-                    Food Safety &amp; Hygiene Certification Course
+                  <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                    {t.heroTitle}
                   </h2>
                   <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                    Advance your career in hospitality, food manufacturing, and quality assurance. Earn industry-recognized credentials to boost your professional profile, stand out to employers, and lead food safety excellence with confidence.
+                    {t.heroSub}
                   </p>
-                  <div className="grid grid-cols-3 gap-3 pt-2">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3 text-center">
-                      <p className="font-bold text-lg text-emerald-700">{PILOT_COURSES.length}</p>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
+                      <p className="font-extrabold text-xl text-emerald-700">{COURSES.length}</p>
                       <p className="text-xs text-slate-500">Courses</p>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3 text-center">
-                      <p className="font-bold text-lg text-emerald-700">{QUIZ_QUESTIONS.length} Qs</p>
-                      <p className="text-xs text-slate-500">Selected Quiz</p>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
+                      <p className="font-extrabold text-xl text-emerald-700">40 Qs</p>
+                      <p className="text-xs text-slate-500">Per Assessment</p>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3 text-center flex flex-col justify-center">
-                      <p className="font-bold text-lg text-emerald-700">Paid</p>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
+                      <p className="font-extrabold text-xl text-emerald-700">Paid</p>
                       <p className="text-xs text-slate-500">Courses</p>
                     </div>
                   </div>
-                </div>
 
-                <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-                  <h3 className="font-bold text-lg text-slate-900">Register to Start Learning</h3>
-                  <form onSubmit={handleStartCourse} className="space-y-3.5">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Language / மொழி / भाषा</label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[
-                          { id: 'en', label: 'English' },
-                          { id: 'ta', label: 'தமிழ்' },
-                          { id: 'hi', label: 'हिन्दी' }
-                        ].map((l) => (
-                          <button
-                            key={l.id}
-                            type="button"
-                            onClick={() => setLang(l.id)}
-                            className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                              lang === l.id
-                                ? 'bg-emerald-700 text-white border-emerald-700'
-                                : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-                            }`}
-                          >
-                            {l.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Select Course / Assessment</label>
-                      <select
-                        value={selectedCourseId}
-                        onChange={(e) => setSelectedCourseId(e.target.value)}
-                        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
-                      >
-                        {PILOT_COURSES.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.title[lang]} (₹{c.fee})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name (Printed on Certificate)</label>
+                  {/* Certificate Verification Lookup */}
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
+                    <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Verify a Certificate</p>
+                    <form onSubmit={handleLookupCert} className="flex flex-col sm:flex-row gap-2">
                       <input
                         type="text"
-                        required
-                        value={learnerName}
-                        onChange={(e) => setLearnerName(e.target.value)}
-                        placeholder="e.g., Kareem Siraj"
-                        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                        value={lookupQuery}
+                        onChange={(e) => setLookupQuery(e.target.value)}
+                        placeholder="Enter Certificate ID (CERT-INL-...) or Email"
+                        className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-emerald-600"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
-                      <input
-                        type="email"
-                        required
-                        value={learnerEmail}
-                        onChange={(e) => setLearnerEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number (Optional)</label>
-                      <input
-                        type="tel"
-                        value={learnerPhone}
-                        onChange={(e) => setLearnerPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm shadow-md transition-colors"
-                    >
-                      Start Learning →
-                    </button>
-                  </form>
+                      <button type="submit" className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                        Verify
+                      </button>
+                    </form>
+                    {lookupResult && lookupResult !== 'not_found' && (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                        <p className="font-bold">✓ Valid — {lookupResult.certId}</p>
+                        <p>{lookupResult.name} • {lookupResult.courseTitle} • <b>{lookupResult.score}%</b></p>
+                      </div>
+                    )}
+                    {lookupResult === 'not_found' && (
+                      <p className="text-xs text-rose-600 font-semibold">No matching certificate found on this browser.</p>
+                    )}
+                  </div>
                 </div>
+
+                {/* Registration Form */}
+                <form onSubmit={handleStartCourse} className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                  <h3 className="font-bold text-lg text-slate-900">{t.register}</h3>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">{t.langLabel}</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[['en', 'English'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, label]) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => setLang(code)}
+                          className={`py-2 rounded-xl text-xs font-bold border transition-all ${
+                            lang === code ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.courseLabel}</label>
+                    <select
+                      value={selectedCourseId}
+                      onChange={(e) => setSelectedCourseId(e.target.value)}
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
+                    >
+                      {COURSES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} (₹{c.fee})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.nameLabel}</label>
+                    <input
+                      type="text"
+                      required
+                      value={learnerName}
+                      onChange={(e) => setLearnerName(e.target.value)}
+                      placeholder="e.g., Kareem Siraj"
+                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.emailLabel}</label>
+                    <input
+                      type="email"
+                      required
+                      value={learnerEmail}
+                      onChange={(e) => setLearnerEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.phoneLabel}</label>
+                    <input
+                      type="tel"
+                      value={learnerPhone}
+                      onChange={(e) => setLearnerPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm shadow transition-colors"
+                  >
+                    {t.startBtn}
+                  </button>
+                </form>
               </div>
             )}
 
-            {/* STEP 1: LEARNING MODULES (15 SLIDES) */}
+            {/* LEARN: 15 VISUAL SLIDES */}
             {step === 'learn' && (
-              <div className="space-y-6">
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-3 h-fit">
                   <div>
-                    <h2 className="font-bold text-slate-900">{activeCourse.title[lang]}</h2>
-                    <p className="text-xs text-slate-500">Read all 15 slides and mark them complete to proceed to the quiz.</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-32 bg-slate-200 rounded-full h-2.5 overflow-hidden">
-                      <div className="bg-emerald-600 h-2.5 transition-all" style={{ width: `${progressPct}%` }}></div>
+                    <p className="text-xs font-bold text-emerald-700 uppercase">{activeCourse.name}</p>
+                    <div className="flex justify-between text-xs text-slate-500 mt-2 mb-1">
+                      <span>Progress</span>
+                      <span>{progressPct}%</span>
                     </div>
-                    <span className="text-xs font-bold text-emerald-700">{progressPct}%</span>
+                    <div className="w-full bg-slate-100 rounded-full h-2">
+                      <div className="bg-emerald-600 h-2 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+                    </div>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-                  <div className="md:col-span-4 space-y-2 max-h-[540px] overflow-y-auto pr-1">
-                    {LESSONS.map((l, idx) => {
-                      const done = completedLessons.includes(l.id);
-                      const active = idx === activeLessonIdx;
+                  <div className="max-h-[420px] overflow-y-auto space-y-1 pr-1">
+                    {activeCourse.lessons.map((l, idx) => {
+                      const done = completedLessons.includes(idx);
+                      const active = activeLessonIdx === idx;
                       return (
                         <button
-                          key={l.id}
+                          key={idx}
                           onClick={() => setActiveLessonIdx(idx)}
-                          className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-start justify-between gap-2 ${
-                            active
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
-                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between gap-2 ${
+                            active ? 'bg-emerald-700 text-white' : 'hover:bg-slate-50 text-slate-700'
                           }`}
                         >
-                          <div>
-                            <p className="text-xs font-bold">{l.title[lang]}</p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">{l.duration}</p>
-                          </div>
-                          {done && <span className="text-emerald-600 font-bold text-sm">✓</span>}
+                          <span className="truncate">{l.title}</span>
+                          {done && <span className={active ? 'text-emerald-200' : 'text-emerald-600'}>✓</span>}
                         </button>
                       );
                     })}
                   </div>
+                  <button
+                    onClick={() => { prepareShuffledQuiz(); setStep('quiz'); }}
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs"
+                  >
+                    Start Quiz (40 Qs) →
+                  </button>
+                </div>
 
-                  <div className="md:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-6">
-                    <div className="space-y-4">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                        Slide {activeLessonIdx + 1} of {LESSONS.length} • {LESSONS[activeLessonIdx].duration}
-                      </span>
-                      <h3 className="text-xl font-bold text-slate-900">{LESSONS[activeLessonIdx].title[lang]}</h3>
-
-                      {/* Visual Slide Banner / Diagram */}
-                      <div
-                        className="rounded-2xl p-5 text-white flex items-center justify-between gap-4 shadow-sm"
-                        style={{ background: `linear-gradient(135deg, ${LESSONS[activeLessonIdx].color || '#047857'}, #0f172a)` }}
-                      >
-                        <div className="space-y-1">
-                          <p className="text-[10px] uppercase tracking-widest text-emerald-200 font-bold">InLead Visual Learning Slide</p>
-                          <p className="text-sm sm:text-base font-bold leading-snug">{LESSONS[activeLessonIdx].title[lang]}</p>
-                          <p className="text-[11px] text-slate-200">Study this slide carefully before attempting the quiz.</p>
-                        </div>
-                        <svg viewBox="0 0 80 80" className="w-16 h-16 shrink-0 opacity-90">
-                          <circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.12)" stroke="#34d399" strokeWidth="2.5" />
-                          <path d="M26 41l9 9 20-20" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                  {/* Inline SVG Slide Visual */}
+                  <div className="p-6 text-white relative" style={{ background: `linear-gradient(135deg, ${currentLesson.accent}, #0f172a)` }}>
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
+                          Visual Learning Slide {currentLesson.num} of 15
+                        </span>
+                        <h2 className="text-xl sm:text-2xl font-extrabold mt-3">{currentLesson.title}</h2>
                       </div>
-
-                      {/* Optional Video Embed Slot */}
-                      {LESSONS[activeLessonIdx].videoUrl ? (
-                        <div className="rounded-xl overflow-hidden border border-slate-200 aspect-video bg-slate-900">
-                          <iframe
-                            src={LESSONS[activeLessonIdx].videoUrl}
-                            title={LESSONS[activeLessonIdx].title[lang]}
-                            className="w-full h-full"
-                            allowFullScreen
-                          />
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 flex items-center gap-3 text-xs text-slate-600">
-                          <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">▶</span>
-                          <div>
-                            <p className="font-semibold text-slate-800">Training Video Slot (Optional)</p>
-                            <p className="text-[11px] text-slate-500">Add a YouTube embed URL to this slide to display a training video here.</p>
-                          </div>
-                        </div>
-                      )}
-
-                      <ul className="space-y-3 text-sm text-slate-700 leading-relaxed list-disc pl-5">
-                        {LESSONS[activeLessonIdx].content[lang].map((point, i) => (
-                          <li key={i}>{point}</li>
-                        ))}
-                      </ul>
+                      <svg className="w-16 h-16 shrink-0 opacity-90" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="32" r="28" stroke="white" strokeWidth="3" strokeOpacity="0.4" />
+                        <path d="M22 33l7 7 14-16" stroke="#fde047" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                     </div>
+                  </div>
+
+                  <div className="p-6 space-y-5">
+                    <p className="text-slate-700 text-sm sm:text-base leading-relaxed">{currentLesson.summary}</p>
+                    <ul className="space-y-2">
+                      {currentLesson.points.map((pt, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                          <span className="text-emerald-600 font-bold">✓</span>
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                       <button
-                        onClick={() => toggleLessonComplete(LESSONS[activeLessonIdx].id)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
-                          completedLessons.includes(LESSONS[activeLessonIdx].id)
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                            : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
-                        }`}
+                        disabled={activeLessonIdx === 0}
+                        onClick={() => setActiveLessonIdx((i) => Math.max(0, i - 1))}
+                        className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 disabled:opacity-40"
                       >
-                        {completedLessons.includes(LESSONS[activeLessonIdx].id)
-                          ? '✓ Completed'
-                          : 'Mark as Complete'}
+                        ← Previous
                       </button>
 
-                      <div className="flex gap-2">
-                        {activeLessonIdx < LESSONS.length - 1 ? (
-                          <button
-                            onClick={() => {
-                              if (!completedLessons.includes(LESSONS[activeLessonIdx].id)) {
-                                toggleLessonComplete(LESSONS[activeLessonIdx].id);
-                              }
-                              setActiveLessonIdx(activeLessonIdx + 1);
-                            }}
-                            className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold"
-                          >
-                            Next Slide →
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => setStep('quiz')}
-                            className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-xl text-xs font-bold shadow"
-                          >
-                            Proceed to Quiz →
-                          </button>
-                        )}
-                      </div>
+                      <button
+                        onClick={() => {
+                          if (!completedLessons.includes(activeLessonIdx)) {
+                            setCompletedLessons((prev) => [...prev, activeLessonIdx]);
+                          }
+                          if (activeLessonIdx < activeCourse.lessons.length - 1) {
+                            setActiveLessonIdx((i) => i + 1);
+                          } else {
+                            prepareShuffledQuiz();
+                            setStep('quiz');
+                          }
+                        }}
+                        className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow"
+                      >
+                        {activeLessonIdx < activeCourse.lessons.length - 1 ? 'Mark Complete & Next →' : 'Proceed to Quiz →'}
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* STEP 2: QUIZ */}
+            {/* QUIZ */}
             {step === 'quiz' && (
               <div className="max-w-3xl mx-auto space-y-5">
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 sticky top-[61px] z-20 shadow-sm">
                   <div>
-                    <h2 className="font-bold text-lg text-slate-900">Certification Assessment Quiz</h2>
-                    <p className="text-xs text-slate-500">{activeCourse.title[lang]} • Score {PASS_PERCENT}% or higher to pass.</p>
+                    <h2 className="font-bold text-base text-slate-900">{activeCourse.name}</h2>
+                    <p className="text-xs text-slate-500">Pass mark: {activeCourse.passMark}% • Shuffled Assessment</p>
                   </div>
-                  <button onClick={() => setStep('learn')} className="text-xs font-semibold text-slate-600 hover:underline">
-                    ← Review Slides
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {!quizSubmitted && (
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border ${timeLeft < 180 ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-slate-900 text-emerald-400 border-slate-800'}`}>
+                        ⏱ {formatTimer(timeLeft)}
+                      </span>
+                    )}
+                    <button onClick={() => setStep('learn')} className="text-xs font-semibold text-slate-600 hover:underline">
+                      ← Slides
+                    </button>
+                  </div>
                 </div>
 
                 {QUIZ_QUESTIONS.map((q, idx) => (
-                  <div key={q.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                    <p className="text-sm font-bold text-slate-900">
-                      {idx + 1}. {q.question[lang]}
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {q.options[lang].map((opt, optIdx) => {
-                        const selected = answers[q.id] === optIdx;
+                  <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+                    <p className="font-semibold text-sm text-slate-900">{q.q}</p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {q.options.map((opt, optIdx) => {
+                        const selected = answers[idx] === optIdx;
                         const isCorrect = optIdx === q.answer;
-                        let style = 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100';
+                        let cls = 'border-slate-200 hover:bg-slate-50 text-slate-700';
                         if (quizSubmitted) {
-                          if (isCorrect) style = 'bg-emerald-100 border-emerald-500 text-emerald-900 font-semibold';
-                          else if (selected && !isCorrect) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                          if (isCorrect) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                          else if (selected) cls = 'border-rose-400 bg-rose-50 text-rose-800';
                         } else if (selected) {
-                          style = 'bg-emerald-700 border-emerald-700 text-white font-semibold';
+                          cls = 'border-emerald-700 bg-emerald-50 text-emerald-900 font-semibold';
                         }
                         return (
                           <button
                             key={optIdx}
-                            type="button"
                             disabled={quizSubmitted}
-                            onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                            className={`text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all ${style}`}
+                            onClick={() => setAnswers((prev) => ({ ...prev, [idx]: optIdx }))}
+                            className={`text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm transition-all ${cls}`}
                           >
                             {opt}
                           </button>
@@ -1316,52 +701,40 @@
 
                 {!quizSubmitted ? (
                   <button
-                    type="button"
-                    onClick={handleSubmitQuiz}
-                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition-colors"
+                    onClick={() => { setQuizSubmitted(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg"
                   >
-                    Submit Quiz &amp; View Score
+                    Submit Quiz &amp; View Result
                   </button>
                 ) : (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-4 shadow-sm">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Assessment Result</p>
-                    <p className={`text-4xl font-extrabold ${scoreData.passed ? 'text-emerald-700' : 'text-rose-600'}`}>
-                      {scoreData.percent}%
+                  <div className={`rounded-3xl p-6 text-center space-y-3 border ${scoreData.passed ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+                    <h3 className={`text-2xl font-extrabold ${scoreData.passed ? 'text-emerald-800' : 'text-rose-800'}`}>
+                      {scoreData.passed ? 'Congratulations! You Passed!' : 'Keep Practicing!'}
+                    </h3>
+                    <p className="text-sm font-semibold text-slate-700">
+                      Score: {scoreData.correct} / {scoreData.total} ({scoreData.percent}%)
                     </p>
-                    <p className="text-sm text-slate-700">
-                      You scored <b>{scoreData.correct}</b> out of <b>{scoreData.total}</b>.{' '}
-                      {scoreData.passed
-                        ? 'Congratulations! You passed the assessment.'
-                        : `You need at least ${PASS_PERCENT}% to pass. Please review and try again.`}
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-3 pt-2">
-                      {!scoreData.passed ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAnswers({});
-                            setQuizSubmitted(false);
-                          }}
-                          className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
-                        >
-                          Retake Quiz
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setStep('payment')}
-                          className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md"
-                        >
-                          Proceed to Payment (₹{COURSE_FEE}) →
-                        </button>
-                      )}
-                    </div>
+                    {scoreData.passed ? (
+                      <button
+                        onClick={() => setStep('payment')}
+                        className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl text-sm shadow"
+                      >
+                        Proceed to Payment (₹{FINAL_FEE}) →
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => { setAnswers({}); setQuizSubmitted(false); prepareShuffledQuiz(); }}
+                        className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
+                      >
+                        Retake Quiz (New Shuffle)
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
             )}
 
-            {/* STEP 3: PAYMENT GATEWAY */}
+            {/* PAYMENT */}
             {step === 'payment' && (
               <div className="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                 <div className="text-center space-y-1">
@@ -1369,83 +742,72 @@
                     Passed with {scoreData.percent}%
                   </span>
                   <h2 className="text-xl font-bold text-slate-900 pt-2">Certificate Payment</h2>
-                  <p className="text-xs text-slate-500">{activeCourse.title[lang]}</p>
+                  <p className="text-xs text-slate-500">{activeCourse.name}</p>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    placeholder="Promo code (INLEAD10, STUDENT20)"
+                    className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <button type="button" onClick={handleApplyCoupon} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                    Apply
+                  </button>
                 </div>
 
                 <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-700">Total Fee</span>
-                  <span className="text-2xl font-extrabold text-slate-900">₹{COURSE_FEE}</span>
-                </div>
-
-                <div className="space-y-2.5">
-                  <p className="text-xs font-semibold text-slate-600">Select Payment Method</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'upi', label: 'UPI / GPay' },
-                      { id: 'card', label: 'Card' },
-                      { id: 'netbanking', label: 'NetBanking' }
-                    ].map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setPaymentMethod(m.id)}
-                        className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                          paymentMethod === m.id
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
+                  <div>
+                    <span className="text-sm font-semibold text-slate-700">Total Certificate Fee</span>
+                    {appliedCoupon && <p className="text-[11px] text-emerald-700 font-bold">{appliedCoupon.code}: {appliedCoupon.label}</p>}
+                  </div>
+                  <div className="text-right">
+                    {appliedCoupon && <span className="text-xs line-through text-slate-400 mr-2">₹{activeCourse.fee}</span>}
+                    <span className="text-2xl font-extrabold text-slate-900">₹{FINAL_FEE}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => window.open(activeCourse.razorpayLink, '_blank', 'noopener,noreferrer')}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow transition-colors"
+                  onClick={() => window.open(RAZORPAY_LINK, '_blank', 'noopener,noreferrer')}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow"
                 >
-                  Open Razorpay Payment Link (₹{COURSE_FEE}) ↗
+                  Open Razorpay Payment Link (₹{FINAL_FEE}) ↗
                 </button>
-                <div className="space-y-1.5 pt-1">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Enter Razorpay Payment ID / UPI Ref (Required)
+
+                <div className="border-t border-slate-100 pt-4 space-y-2.5">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Enter Razorpay Payment ID / UPI UTR (Required to Unlock Certificate)
                   </label>
                   <input
                     type="text"
                     value={utrInput}
                     onChange={(e) => setUtrInput(e.target.value)}
-                    placeholder="e.g., pay_P9xAb12345 or 12-digit UTR"
+                    placeholder="e.g., pay_ABC123456 or 432198765432"
                     className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
                   />
+                  <button
+                    type="button"
+                    disabled={isPaying}
+                    onClick={handleVerifyPayment}
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow"
+                  >
+                    {isPaying ? 'Verifying Payment...' : 'I Have Paid — Unlock Certificate'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSimulatePayment}
-                  disabled={isPaying || utrInput.trim().length < 6}
-                  className="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl text-sm shadow-md"
-                >
-                  {isPaying ? 'Verifying Payment...' : 'Verify & Unlock Certificate'}
-                </button>
-                <p className="text-[11px] text-center text-slate-400">
-                  Certificate stays locked until a valid Payment ID / UTR is entered.
-                </p>
               </div>
             )}
 
-            {/* STEP 4: CERTIFICATE DOWNLOAD (LOCKED WITHOUT PAYMENT) */}
+            {/* CERTIFICATE (PAYMENT LOCKED) */}
             {step === 'certificate' && (!isPaid || !paymentId) && (
               <div className="max-w-lg mx-auto bg-white rounded-3xl border border-rose-200 p-8 text-center shadow-sm space-y-4">
                 <h2 className="text-xl font-bold text-rose-700">Certificate Locked</h2>
                 <p className="text-sm text-slate-600">
-                  Please complete the payment of <b>₹{COURSE_FEE}</b> and enter your Razorpay Payment ID / UPI UTR to unlock and download your certificate.
+                  Complete the payment of <b>₹{FINAL_FEE}</b> and enter your Payment ID / UTR to download your certificate.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setStep('payment')}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
-                >
+                <button onClick={() => setStep('payment')} className="bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm">
                   ← Go to Payment Page
                 </button>
               </div>
@@ -1453,117 +815,185 @@
 
             {step === 'certificate' && isPaid && paymentId && (
               <div className="space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 no-print">
-                  <div>
-                    <h2 className="font-bold text-slate-900">Your Official Certificate is Ready!</h2>
-                    <p className="text-xs text-slate-500">Payment ID: <b>{paymentId}</b> • Upload signatory image below if needed, then Download PDF.</p>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+                  <button onClick={() => setStep('home')} className="text-xs font-bold text-slate-600 hover:underline">
+                    ← Back to Home
+                  </button>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition-colors">
-                      Upload Signatory (PNG/JPG)
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = (ev) => setSignatoryImg(ev.target?.result || '');
-                          reader.readAsDataURL(file);
-                        }}
-                      />
+                    <label className="cursor-pointer bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">
+                      Upload Signatory
+                      <input type="file" accept="image/*" onChange={handleSignatoryUpload} className="hidden" />
                     </label>
                     <button
                       onClick={() => window.print()}
-                      className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow"
+                      className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-5 py-2 rounded-xl shadow"
                     >
                       Download / Print PDF Certificate
                     </button>
                   </div>
                 </div>
 
-                <div
-                  className="cert-wrapper relative overflow-hidden max-w-4xl mx-auto p-8 sm:p-14 rounded-2xl shadow-2xl text-center space-y-6"
-                  style={{
-                    background: 'linear-gradient(135deg, #fffdf5 0%, #f0fdf4 50%, #fffbeb 100%)',
-                    border: '10px double #065f46',
-                    outline: '3px solid #d97706',
-                    outlineOffset: '-16px'
-                  }}
-                >
-                  {/* Decorative Corner Accents */}
-                  <div className="w-10 h-10 border-t-4 border-l-4 border-amber-500 absolute top-5 left-5 rounded-tl-md" />
-                  <div className="w-10 h-10 border-t-4 border-r-4 border-amber-500 absolute top-5 right-5 rounded-tr-md" />
-                  <div className="w-10 h-10 border-b-4 border-l-4 border-amber-500 absolute bottom-5 left-5 rounded-bl-md" />
-                  <div className="w-10 h-10 border-b-4 border-r-4 border-amber-500 absolute bottom-5 right-5 rounded-br-md" />
-
-                  <div className="flex justify-center">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-800 to-teal-600 text-amber-300 font-bold text-2xl flex items-center justify-center shadow-lg border-2 border-amber-400">
+                {/* Premium Gold & Emerald Certificate */}
+                <div className="print-cert max-w-4xl mx-auto bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/70 border-[10px] border-double border-emerald-900 rounded-3xl p-8 sm:p-12 shadow-2xl text-center space-y-5 relative overflow-hidden">
+                  <div className="space-y-1">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center font-extrabold text-lg border-2 border-amber-400">
                       IL
                     </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-amber-700">
+                    <p className="text-xs font-extrabold tracking-[0.25em] text-amber-700 uppercase pt-2">
                       InLead Management Services
                     </p>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-700">
-                      Food Safety &amp; Hygiene Academy
-                    </p>
-                    <h1 className="font-serif-cert text-3xl sm:text-5xl font-extrabold text-emerald-950 pt-2">
+                    <h2 className="font-serif-cert text-3xl sm:text-4xl font-extrabold text-emerald-950">
                       Certificate of Achievement
-                    </h1>
+                    </h2>
+                    <p className="text-xs font-semibold tracking-widest text-slate-500 uppercase">
+                      Online Knowledge Assessment
+                    </p>
                   </div>
 
-                  <p className="text-sm text-slate-600 italic">This certificate is proudly awarded to</p>
-
-                  <p className="font-serif-cert text-3xl sm:text-4xl font-bold text-emerald-900 border-b-2 border-amber-500 inline-block px-10 pb-2">
-                    {learnerName || 'Learner Name'}
+                  <p className="text-sm text-slate-600 pt-2">This certificate is proudly awarded to</p>
+                  <p className="font-serif-cert text-3xl sm:text-4xl font-bold text-slate-900 border-b-2 border-amber-400/70 inline-block px-8 pb-2">
+                    {learnerName}
                   </p>
 
-                  <p className="text-sm sm:text-base text-slate-700 max-w-2xl mx-auto leading-relaxed">
-                    for successfully completing all <b>15 learning slides</b> and passing the online knowledge assessment in{' '}
-                    <b className="text-emerald-900">{activeCourse.title[lang]}</b> with an overall score of{' '}
-                    <b className="text-amber-700">{scoreData.percent}%</b>.
+                  <p className="text-sm text-slate-600">for successfully completing the assessment in</p>
+                  <p className="text-lg sm:text-xl font-extrabold text-emerald-900 bg-emerald-100/70 border border-emerald-200 inline-block px-6 py-2 rounded-2xl">
+                    {activeCourse.name}
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 text-xs text-slate-700 items-end">
-                    <div className="text-left space-y-1 bg-white/70 p-3 rounded-xl border border-emerald-200/60">
-                      <p><b>Date:</b> {new Date().toLocaleDateString('en-IN')}</p>
-                      <p><b>Certificate ID:</b> {certId}</p>
-                      <p><b>Payment Ref:</b> {paymentId}</p>
-                    </div>
-                    <div className="flex justify-center">
-                      <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-500 border-4 border-emerald-800 shadow-lg flex flex-col items-center justify-center text-emerald-950 font-extrabold text-[10px] uppercase tracking-wider">
-                        <span>Verified</span>
-                        <span className="text-xl leading-none my-0.5">★</span>
-                        <span>InLead</span>
+                  <div className="flex justify-center gap-6 text-sm font-bold text-slate-800 pt-1">
+                    <span>Score: <b className="text-emerald-700">{scoreData.percent}%</b></span>
+                    <span>Status: <b className="text-emerald-700">PASSED</b></span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 items-end">
+                    <div className="flex items-center gap-3 bg-white/80 p-3 rounded-xl border border-emerald-200/70 text-left">
+                      <img
+                        src={qrUrl}
+                        alt="QR Code"
+                        className="w-16 h-16 rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                      <div className="text-[11px] space-y-0.5 text-slate-700">
+                        <p><b>Date:</b> {new Date().toLocaleDateString('en-IN')}</p>
+                        <p><b>ID:</b> {certId}</p>
+                        <p><b>Ref:</b> {paymentId}</p>
+                        <p className="text-[9px] text-emerald-700 font-bold">Scan QR to Verify</p>
                       </div>
                     </div>
-                    <div className="sm:text-right flex flex-col items-center sm:items-end">
-                      {signatoryImg ? (
-                        <img
-                          src={signatoryImg}
-                          alt="Authorized Signatory"
-                          className="h-14 object-contain mb-1 mix-blend-multiply"
-                          onError={() => setSignatoryImg('')}
-                        />
-                      ) : (
-                        <p className="font-serif-cert text-lg text-slate-900 italic px-4 pb-1">
-                          Authorized Signatory
-                        </p>
-                      )}
-                      <div className="border-t-2 border-emerald-800 pt-1 px-4">
-                        <p className="font-bold text-emerald-950">Authorized Signatory</p>
-                        <p className="text-[11px] text-slate-600">Director, InLead Academy</p>
+
+                    <div className="flex justify-center">
+                      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 border-4 border-white shadow-lg flex flex-col items-center justify-center text-emerald-950 font-extrabold text-[10px]">
+                        <span>★</span>
+                        <span>VERIFIED</span>
+                        <span>{new Date().getFullYear()}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <img
+                        src={signatoryImg}
+                        alt="Authorized Signatory"
+                        className="h-14 object-contain mix-blend-multiply mb-1"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                      <div className="w-40 border-t border-slate-400 pt-1">
+                        <p className="text-xs font-bold text-slate-900">Authorized Signatory</p>
+                        <p className="text-[10px] text-slate-500">InLead Management Services</p>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             )}
+
+            {/* ADMIN DASHBOARD */}
+            {step === 'admin' && isAdmin && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-bold text-lg text-slate-900">InLead Admin Dashboard</h2>
+                    <p className="text-xs text-slate-500">Track issued certificates, payment references, and revenue.</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => setStep('home')} className="text-xs font-bold bg-slate-100 px-4 py-2 rounded-xl">← Portal</button>
+                    <button onClick={() => { setIsAdmin(false); setStep('home'); }} className="text-xs font-bold bg-rose-50 text-rose-700 px-4 py-2 rounded-xl">Logout</button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500 font-semibold">Total Courses</p>
+                    <p className="text-2xl font-extrabold text-slate-900 mt-1">{COURSES.length}</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500 font-semibold">Issued Certificates</p>
+                    <p className="text-2xl font-extrabold text-emerald-700 mt-1">{records.length}</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500 font-semibold">Recorded Revenue</p>
+                    <p className="text-2xl font-extrabold text-indigo-700 mt-1">
+                      ₹{records.reduce((s, r) => s + (Number(r.feePaid) || 0), 0)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Issued Certificates Log</div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3">Cert ID</th>
+                          <th className="px-4 py-3">Candidate</th>
+                          <th className="px-4 py-3">Course</th>
+                          <th className="px-4 py-3">Score</th>
+                          <th className="px-4 py-3">Fee Paid</th>
+                          <th className="px-4 py-3">Payment ID</th>
+                          <th className="px-4 py-3">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {records.map((r) => (
+                          <tr key={r.certId}>
+                            <td className="px-4 py-3 font-mono font-bold text-emerald-800">{r.certId}</td>
+                            <td className="px-4 py-3 font-semibold">{r.name}<br /><span className="text-[10px] text-slate-400">{r.email}</span></td>
+                            <td className="px-4 py-3">{r.courseTitle}</td>
+                            <td className="px-4 py-3 font-bold">{r.score}%</td>
+                            <td className="px-4 py-3 font-bold text-indigo-700">₹{r.feePaid}</td>
+                            <td className="px-4 py-3 font-mono">{r.paymentId}</td>
+                            <td className="px-4 py-3 text-slate-500">{r.date}</td>
+                          </tr>
+                        ))}
+                        {records.length === 0 && (
+                          <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No certificates issued yet on this browser.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
           </main>
+
+          {/* Admin Login Modal */}
+          {showAdminLogin && (
+            <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+              <form onSubmit={handleAdminLogin} className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+                <h3 className="font-bold text-lg text-slate-900">Admin Login</h3>
+                <input
+                  type="password"
+                  value={adminPass}
+                  onChange={(e) => setAdminPass(e.target.value)}
+                  placeholder="Enter Admin passcode"
+                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAdminLogin(false)} className="px-4 py-2 text-xs font-bold text-slate-600">Cancel</button>
+                  <button type="submit" className="px-4 py-2 text-xs font-bold bg-emerald-700 text-white rounded-xl">Login</button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {toast && (
             <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl no-print">
