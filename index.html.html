@@ -37,8 +37,9 @@
     };
 
     const getRazorpayUrl = (amount) => {
-      const fixed = RAZORPAY_FIXED_LINKS[String(Math.round(amount))];
-      return fixed && fixed.startsWith('http') ? fixed : RAZORPAY_LINK;
+      const exactAmount = Math.round(Number(amount) || 0);
+      const fixed = RAZORPAY_FIXED_LINKS[exactAmount];
+      return fixed && fixed.startsWith('https://rzp.io/') ? fixed : RAZORPAY_LINK;
     };
 
     const COUPON_CODES = {
