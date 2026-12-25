@@ -1484,6 +1484,105 @@
                         <b>💡 </b>{currentLesson.example}
                       </div>
                     )}
+
+                    {/* Slide Navigation & Completion Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                      <button
+                        type="button"
+                        disabled={activeLessonIdx === 0}
+                        onClick={() => {
+                          const prevIdx = Math.max(0, activeLessonIdx - 1);
+                          setActiveLessonIdx(prevIdx);
+                          saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: prevIdx });
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="text-xs font-bold px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        ← Previous Slide
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updatedDone = completedLessons.includes(activeLessonIdx)
+                            ? completedLessons
+                            : [...completedLessons, activeLessonIdx];
+                          setCompletedLessons(updatedDone);
+                          const isLast = activeLessonIdx >= activeCourse.lessons.length - 1;
+                          const nextIdx = isLast ? activeLessonIdx : activeLessonIdx + 1;
+                          setActiveLessonIdx(nextIdx);
+                          saveCourseProgress(learnerEmail, activeCourse.id, {
+                            completedLessons: updatedDone,
+                            activeLessonIdx: nextIdx
+                          });
+                          if (isLast && updatedDone.length >= activeCourse.lessons.length) {
+                            notify('All 15 slides completed! You can now start the Quiz.');
+                          } else {
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }
+                        }}
+                        className="text-xs font-bold px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow"
+                      >
+                        {activeLessonIdx < activeCourse.lessons.length - 1
+                          ? 'Mark Complete & Next Slide →'
+                          : completedLessons.includes(activeLessonIdx)
+                            ? '✓ Slide 15 Completed'
+                            : 'Complete Final Slide (15/15) ✓'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Jump Pills for All 15 Slides */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+                    Jump to Slide ({activeCourse.lessons.length} Topics)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {activeCourse.lessons.map((l, idx) => {
+                      const isCurrent = idx === activeLessonIdx;
+                      const isDone = completedLessons.includes(idx);
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setActiveLessonIdx(idx);
+                            saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: idx });
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className={`w-9 h-9 rounded-xl text-xs font-extrabold transition-all border ${
+                            isCurrent
+                              ? 'bg-emerald-700 text-white border-emerald-700 shadow'
+                              : isDone
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                          title={l.title}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* QUIZ */}
+            {step === 'quiz' && (
+              <div className="max-w-4xl mx-auto space-y-5">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-20 shadow-sm">
+                  <div>
+                    <h2 className="font-bold text-base text-slate-900">{activeCourse.name} — Assessment</h2>
+                    <p className="text-xs text-slate-500">
+                      Answered: {Object.keys(answers).length} / {QUIZ_QUESTIONS.length} • Pass Mark: {activeCourse.passMark}%
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-extrabold px-3 py-1.5 rounded-xl ${timeLeft < 300 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-900'}`}>
+                      ⏱ {formatTimer(timeLeft)}
+                    </span>
                     <button onClick={() => setStep('learn')} className="text-xs font-semibold text-slate-600 hover:underline px-2 py-1">← Slides</button>
                   </div>
                 </div>
