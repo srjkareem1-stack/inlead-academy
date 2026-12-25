@@ -26,6 +26,20 @@
     const { useState, useMemo, useEffect } = React;
 
     const RAZORPAY_LINK = 'https://razorpay.me/@inleadmanagementservices';
+    // Razorpay Fixed Amount Payment Links (₹149, ₹199, ₹249, ₹299, ₹349, ₹399)
+    const RAZORPAY_FIXED_LINKS = {
+      149: 'https://rzp.io/rzp/MNrRlIX',
+      199: 'https://rzp.io/rzp/AFY93mcf',
+      249: 'https://rzp.io/rzp/rh5SRdH',
+      299: 'https://rzp.io/rzp/HmJd4oz',
+      349: 'https://rzp.io/rzp/B6bEOuhK',
+      399: 'https://rzp.io/rzp/rQYdJIAO'
+    };
+
+    const getRazorpayUrl = (amount) => {
+      const fixed = RAZORPAY_FIXED_LINKS[String(Math.round(amount))];
+      return fixed && fixed.startsWith('http') ? fixed : RAZORPAY_LINK;
+    };
 
     const COUPON_CODES = {
       INLEAD10: { type: 'percent', value: 10, label: '10% Off' },
@@ -617,6 +631,10 @@
       const handleVerifyPayment = () => {
         const ref = utrInput.trim();
         if (ref.length < 6) return notify('Enter your valid Razorpay Payment ID / UPI UTR (min 6 characters).');
+        const alreadyUsed = records.some((r) => (r.paymentId || '').toLowerCase() === ref.toLowerCase());
+        if (alreadyUsed) {
+          return notify('This Payment ID / UTR has already been used for another certificate.');
+        }
         setIsPaying(true);
         setTimeout(() => {
           const cid = 'CERT-INL-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
@@ -1764,6 +1782,10 @@
                   <span className="text-2xl font-extrabold text-emerald-700">₹{FINAL_FEE}</span>
                 </div>
 
+                <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  ⚠ Important: Please pay the <b>exact amount of ₹{FINAL_FEE}</b>. Underpaid transactions (e.g., ₹1) will be rejected during Admin audit verification.
+                </p>
+
                 {pricingSummary.discountPct === 0 && (
                   <div className="flex gap-2">
                     <input
@@ -1780,12 +1802,12 @@
                 )}
 
                 <a
-                  href={RAZORPAY_LINK}
+                  href={getRazorpayUrl(FINAL_FEE)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block text-center w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow"
                 >
-                  Open Razorpay &amp; Pay ₹{FINAL_FEE} ↗
+                  Open Razorpay &amp; Pay Exact ₹{FINAL_FEE} ↗
                 </a>
 
                 <div className="space-y-2 pt-2 border-t border-slate-100">
