@@ -22,6 +22,80 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <div id="root"></div>
 
+  <script>
+// Slide format: [summary, point 1, point 2, point 3, example]. Order matches each course's topics.
+window.INLEAD_CONTENT = {
+"haccp-l1": [
+["HACCP is a preventive system that controls food safety hazards during the process, not by testing the final product.","It was developed for space food and is now set out in Codex Alimentarius.","It rests on prerequisite programmes such as hygiene, pest control and safe water.","It applies to every stage from raw material to consumer.","A kitchen checks chicken core temperature while cooking instead of waiting for a lab report."],
+["Seven principles turn hazard thinking into a working plan.","1) Analyse hazards 2) Identify CCPs 3) Set critical limits.","4) Monitor 5) Set corrective actions 6) Verify.","7) Keep records and documents.","For cooking: hazard is Salmonella, CCP is cooking, limit is 75°C core."],
+["Biological hazards are bacteria, viruses, parasites and fungi that cause illness.","Common bacteria: Salmonella, E. coli, Listeria, Staphylococcus aureus, Bacillus cereus.","Control by cooking, chilling, hygiene and preventing cross-contamination.","Food can look and smell normal and still be unsafe.","Cooked rice left warm for hours can grow Bacillus cereus."],
+["Chemical hazards are harmful substances present naturally or added by error.","Examples: cleaning chemicals, pesticide residues, mycotoxins, excess additives.","Label chemicals and store them away from food.","Buy from approved suppliers and use only permitted additives at permitted levels.","Never fill sanitizer into an unlabelled drinking water bottle."],
+["Physical hazards are foreign objects that can cut, choke or break teeth.","Examples: glass, metal, stones, plastic, bone, hair, jewellery.","Use sieves, magnets, metal detectors and visual checks.","Keep glass out of preparation areas and maintain equipment.","A broken blade piece is traced, and the affected batch is held."],
+["Food handlers are a major source of contamination, so personal hygiene is essential.","Wash hands with soap for at least 20 seconds and dry them hygienically.","Wash after toilet, raw food, waste, coughing or touching the face.","Cover cuts with waterproof dressings and report diarrhoea, vomiting or fever.","A cook with loose motions is kept away from food handling."],
+["Cross-contamination moves harmful agents from raw food, hands or surfaces to safe food.","Store raw meat below ready-to-eat food.","Use separate or colour-coded boards and knives.","Clean and sanitize between tasks.","Do not put cooked chicken back on the tray that held it raw."],
+["Bacteria multiply fastest between 5°C and 60°C.","Keep cold food at 5°C or below.","Keep hot food above 60°C; FSSAI catering guidance asks for higher holding temperatures.","Limit the time food spends in this zone.","Biryani left on the counter all afternoon is a high risk."],
+["Cold storage slows growth but does not kill most bacteria.","Chiller: 5°C or below. Freezer: -18°C or below.","Do not overload; let cold air circulate.","Date-label items, rotate stock and record temperatures at least daily.","A chiller showing 10°C is reported at once and the food assessed."],
+["Thorough cooking and reheating destroy most harmful bacteria.","Cook to a core temperature of at least 75°C.","Reheat quickly to at least 75°C, and only once.","Measure the thickest part with a clean, calibrated probe.","Gravy is brought to a full boil, not just warmed."],
+["A Critical Control Point is a step where control is essential to prevent or remove a hazard.","Typical CCPs: cooking, chilling, pasteurisation, metal detection.","Not every important step is a CCP.","Use a decision tree and record the reason.","Cooking chicken is a CCP; washing the floor is a prerequisite."],
+["A critical limit separates safe from unsafe at a CCP.","It must be measurable: temperature, time, pH or water activity.","Base it on law or scientific evidence.","Monitoring records who checks, how and how often.","Every batch of chicken is probed for 75°C and logged."],
+["Corrective action is what you do when a critical limit is missed.","Bring the process back under control.","Hold and decide the fate of affected food.","Find the root cause and record the action.","Undercooked cutlets are cooked again and the fryer thermostat is checked."],
+["Cleaning removes dirt; sanitizing reduces microbes to a safe level.","Sequence: scrape, wash, rinse, sanitize, air-dry.","Follow the label for dilution and contact time.","Keep a cleaning schedule naming the area, method, frequency and person.","A slicer is dismantled, washed and sanitized after use."],
+["Records show that controls were actually carried out.","Keep temperature, cleaning, receiving and corrective action logs.","Enter readings at the time, with initials; never back-fill.","Keep records at least as long as the law and product shelf life require.","An auditor asks for last week's chiller log and gets it at once."]
+],
+"haccp-l2": [
+["A plan starts with a competent team and a clear product description.","Include production, quality, maintenance and hygiene knowledge.","Define ingredients, process, packaging, storage and shelf life.","State intended use and vulnerable consumers.","A paneer tikka plan notes chilled storage and cooking before service."],
+["The flow diagram must match what really happens on the floor.","Show every input, step, rework and waste route.","Walk the line during different shifts to confirm it.","Update it whenever the process changes.","A walk-through finds an unlisted overnight thawing step."],
+["Hazard analysis decides which hazards need specific control.","Consider each step for biological, chemical, physical and allergen hazards.","Rate likelihood and severity.","Record why each hazard is or is not significant.","Salmonella in raw chicken is rated significant; a remote risk is not."],
+["Controls are grouped by what they do and how they are monitored.","PRP: basic conditions such as cleaning and pest control.","oPRP: controls a significant hazard using an action criterion.","CCP: controls a significant hazard using a measurable critical limit.","Handwashing is a PRP, allergen line cleaning may be an oPRP, cooking a CCP."],
+["A decision tree gives a consistent way to identify CCPs.","Ask whether a control measure exists at this step.","Ask whether this step is needed to prevent or reduce the hazard.","Check whether a later step will control it.","Raw meat receiving is not a CCP when validated cooking follows."],
+["Critical limits must rest on evidence, not habit.","Sources: regulations, Codex, research, challenge tests.","Define every variable, such as temperature and holding time.","Keep the evidence on file.","Milk HTST uses at least 72°C for 15 seconds."],
+["An operating limit is stricter than the critical limit and gives early warning.","Act on the operating limit before safety is lost.","Critical limit breaches mean product is affected.","Trend readings to spot drift.","Critical limit 75°C, operating target 78°C."],
+["Monitoring must detect loss of control in time.","State what, how, how often and who.","Prefer continuous or rapid physical measurements.","A second person reviews the records.","The shift cook probes each batch and the supervisor signs daily."],
+["Corrective actions are written before a failure happens.","Stop, segregate and label affected product.","Restore control and decide: rework, release or discard.","Remove the root cause and name who has authority.","A metal detector rejects a pack; all packs since the last good test are rechecked."],
+["Validation asks if the plan can work; verification asks if it is being followed.","Validate before use and after major changes.","Verify by audits, record review, calibration and testing.","Review the plan at least yearly.","A cooking study validates the time; daily log review verifies it."],
+["Allergen failures can cause severe reactions even in tiny amounts.","Know the allergens in every ingredient.","Separate, schedule allergen products last and clean validated.","Check labels against the recipe.","A wrong label on a cashew sweet leads to a recall."],
+["Histamine forms in badly chilled fish such as tuna, mackerel and sardine.","Chill fish quickly and keep it close to 0°C.","Cooking does not destroy histamine once formed.","Check temperature and history at receiving.","A fish lot arriving warm is rejected."],
+["Safe cooking needs enough heat for enough time, then fast cooling.","Cool from 60°C to 21°C within 2 hours.","Cool from 21°C to 5°C within the next 4 hours.","Use shallow trays or a blast chiller.","Sambar is split into shallow pans, not cooled in the big vessel."],
+["Traceability links raw materials to finished lots and customers.","Give each batch a unique code.","Record one step back and one step forward.","Test by mock recall at least yearly.","From a pouch code, the team finds the milk tanker and every buyer."],
+["Audit readiness means the daily system can be shown at any time.","Keep the plan, records and training files current.","Close earlier findings with evidence.","Staff should explain their own CCP.","The fry cook states the limit and what to do if it fails."]
+],
+"basic-catering": [
+["Receiving is the first chance to reject unsafe food.","Check supplier, expiry date, packaging and pests.","Chilled goods at 5°C or below; frozen goods hard frozen.","Record rejections.","Swollen cans and torn flour bags are returned."],
+["Correct storage prevents growth, spoilage and contamination.","Dry goods: cool, dry, off the floor and away from walls.","Chilled at 5°C or below; frozen at -18°C or below.","First expiry, first out.","Older curd is placed in front and used first."],
+["Colour coding stops raw and ready food sharing boards.","A common scheme: red raw meat, blue fish, yellow poultry, green vegetables and fruit.","White for dairy and bread.","Display the chart and replace deeply scored boards.","Salad is never cut on the red board."],
+["Clean staff and uniforms protect food.","Daily bath, clean apron and hair cover.","Short unpolished nails and no loose jewellery.","No smoking, spitting or chewing in food areas.","A handler removes rings and wears a cap before starting."],
+["Good handwashing takes at least 20 seconds.","Wet, soap, and rub palms, backs, between fingers, thumbs and nails.","Rinse and dry with a single-use towel or dryer.","Gloves do not replace washing.","Wash after cracking eggs, before touching salad."],
+["Thaw food so the surface never stays warm.","Best: in the chiller, on a tray at the bottom.","Or in cold running water or a microwave, then cook at once.","Do not refreeze raw thawed food.","Chicken for lunch is moved to the chiller the night before."],
+["Heat must reach the centre of the food.","Core temperature at least 75°C.","Take extra care with poultry, minced meat and large joints.","Use a sanitized probe and record it.","A chicken leg is probed near the bone."],
+["Hot holding keeps cooked food out of the danger zone.","The course minimum is above 63°C.","FSSAI catering guidance: 65°C for vegetarian and 70°C for non-vegetarian food.","Preheat equipment and check temperatures regularly.","A bain-marie reading 52°C is corrected and the food assessed."],
+["Cool fast and reheat thoroughly.","60°C to 21°C in 2 hours, then to 5°C in 4 hours.","Reheat to at least 75°C, once only.","Label with date and time.","Leftover dal goes into shallow containers for chilling."],
+["Buffets expose food to time, temperature and customers.","Use sneeze guards and separate serving spoons.","Keep hot food hot and cold food cold.","Do not top up old trays with fresh food.","A fresh tray replaces the nearly empty one."],
+["Clean utensils prevent carry-over of germs.","Scrape, wash, rinse, sanitize and air-dry.","Hot water sanitizing needs about 77°C for 30 seconds.","Do not wipe with a dirty cloth.","Plates are stacked dry on a clean rack."],
+["Waste attracts pests and contaminates food.","Use covered, lined, pedal bins.","Remove waste often and clean the bins.","Dispose of used oil through authorised collectors.","Bins are emptied before they overflow."],
+["Pest control starts with denying entry, food and shelter.","Seal gaps and use screens or air curtains.","Use a licensed pest control agency and keep reports.","Never spray near open food.","Droppings in the store trigger inspection and action the same day."],
+["Allergens can seriously harm some customers.","Common ones: gluten cereals, milk, egg, fish, shellfish, peanut, tree nuts, soy.","Declare them and prevent cross-contact.","Never guess when a customer asks.","Staff check the recipe before saying a gravy has no cashew."],
+["Daily logs prove the kitchen is under control.","Record receiving, temperatures, cleaning and pest sightings.","Write at the time of checking, with initials.","Supervisor reviews and acts on gaps.","The closing checklist is signed every night."]
+],
+"fssai-act": [
+["The Food Authority (FSSAI) sets science-based food standards under the Ministry of Health and Family Welfare.","It is established under Section 4 of the FSS Act, 2006.","Scientific Committee and Panels advise it.","States enforce through Commissioners of Food Safety, Designated Officers and Food Safety Officers.","In Tamil Nadu, the state food safety department carries out local enforcement."],
+["Every food business needs registration or a licence under Section 31. From 1 April 2026 the general turnover bands changed.","Registration: up to ₹1.5 crore.","State licence: above ₹1.5 crore up to ₹50 crore. Central licence: above ₹50 crore. Some activities need a Central licence regardless.","Validity is now perpetual, but annual fees and returns still apply.","A restaurant with ₹80 lakh turnover falls in the registration band."],
+["Schedule 4 lays down hygiene and sanitary practices for food businesses.","Part I covers petty food businesses; Part II manufacturing and processing.","Parts III, IV and V cover milk, meat and catering.","It covers premises, equipment, water, staff hygiene and pest control.","A hotel is audited against the catering requirements."],
+["FoSTaC is FSSAI's food safety training and certification programme.","Licensed businesses need a trained Food Safety Supervisor.","The norm is at least one supervisor for every 25 food handlers.","Keep certificates and staff training records.","A kitchen with 60 handlers plans for three supervisors."],
+["Section 18 sets the principles for administering the Act.","Protect life, health and consumer interests.","Base measures on risk analysis and scientific evidence.","Allow precautionary measures and public transparency.","A temporary control is imposed while a new risk is assessed."],
+["Section 26 makes the food business operator responsible for safe food.","Comply at every stage under your control.","Do not handle unsafe, sub-standard or misbranded food, or food with extraneous matter.","Stop and recall food you believe is non-compliant.","A retailer pulls a swollen juice batch and informs the supplier."],
+["Labels must give consumers clear and truthful information.","See the FSS (Labelling and Display) Regulations, 2020.","Show name, ingredients, nutrition, veg/non-veg symbol, allergens and dates.","Food businesses must also display their FSSAI registration or licence.","A sweet shop shows use-by information for loose sweets."],
+["The Act sets penalties by the type of violation.","Sub-standard food up to ₹5 lakh; misbranded up to ₹3 lakh; misleading advertisement up to ₹10 lakh.","Unhygienic manufacture up to ₹1 lakh.","Unsafe food can bring imprisonment; where death results, up to life and at least ₹10 lakh fine.","Operating without a required licence can bring up to 6 months and ₹5 lakh."],
+["Section 38 gives Food Safety Officers inspection and enforcement powers.","They may enter premises and take samples.","They may seize food that appears unsafe.","They may keep seized food in safe custody and act on records.","Cooperate, take copies of documents and note sample details."],
+["Sampling must follow legal procedure so results hold up.","The formal sample is divided into four parts and sealed.","Under Section 46 the Food Analyst reports within 14 days.","The operator may appeal against the report as the Act provides.","Check the seals, labels and your signature on the sample documents."],
+["Section 32 allows an improvement notice for non-compliance.","It states the grounds, required measures and time allowed.","Failure to comply can lead to suspension and then cancellation of the licence.","Appeal to the Commissioner, then the Tribunal or High Court within the time limit.","A bakery fixes drainage and submits photo evidence before the deadline."],
+["Consumers can complain about unsafe or misleading food.","Use the Food Safety Connect app or FSSAI grievance channels.","Record product, batch, date and complaint.","Investigate, respond and act on the cause.","A foreign body complaint leads to a line check and batch review."],
+["A recall removes unsafe food from the market quickly.","Section 28 and the Food Recall Procedure Regulations, 2017 apply.","Keep a written recall plan and distribution records.","Inform the authority and report progress.","A contaminated masala lot is traced to distributors and withdrawn."],
+["Returns and yearly compliance filings keep the authorisation active.","Check which return applies to your activity and its due date.","Manufacturers and importers have traditionally filed Form D-1 by 31 May.","From 2026, missing fees or returns can suspend the licence or registration.","Set reminders a month before each due date."],
+["Compliance audits check practice against legal requirements.","Inspection frequency is now based on risk.","Use Schedule 4 checklists and keep evidence.","Close each gap with owner and date.","A monthly internal audit catches an expired medical certificate."]
+]
+};
+</script>
+
   <script type="text/babel">
     const { useState, useMemo, useEffect } = React;
 
@@ -266,6 +340,14 @@
             `Record field observations, sampling coordinates, and seasonal trends.`
           ];
           example = `Practical Example: A field biologist assessing ${topic} logs site conditions, collects representative samples, and compares findings against baseline reference data.`;
+        }
+
+        const c = window.INLEAD_CONTENT?.[def.id]?.[i];
+        if (c) {
+          summary = c[0];
+          explanation = '';
+          points = c.slice(1, 4);
+          example = `Practical Example: ${c[4]}`;
         }
 
         return {
