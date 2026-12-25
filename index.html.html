@@ -546,6 +546,75 @@
                     </div>
                   </div>
 
+                  {/* Transparent Plans & Offers on Front Page */}
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                        Choose Your Plan — No Hidden Charges
+                      </p>
+                      <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                        Cross-Department Combo Available
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => { setCandidateCount(1); setComboCourseIds([]); notify('Individual Course plan selected.'); }}
+                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && !isGroupMode ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        <p className="text-xs font-extrabold text-slate-900">1. Individual Course</p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">Single course • Standard fee</p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCandidateCount(1);
+                          const alt = COURSES.find((c) => c.id !== selectedCourseId);
+                          if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
+                          notify('Combo Course (25% OFF) selected! Choose extra courses below.');
+                        }}
+                        className={`text-left p-3 rounded-xl border transition-all ${isComboMode && !isGroupMode ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-xs font-extrabold text-slate-900">2. Combo Course</p>
+                          <span className="text-[10px] font-extrabold bg-emerald-700 text-white px-2 py-0.5 rounded-full">25% OFF</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">2+ courses from any department</p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setCandidateCount(10); setComboCourseIds([]); notify('Group Discount (35% OFF for 10+ candidates) selected!'); }}
+                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && isGroupMode ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600' : 'border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-xs font-extrabold text-slate-900">3. Group Discount</p>
+                          <span className="text-[10px] font-extrabold bg-indigo-700 text-white px-2 py-0.5 rounded-full">35% OFF</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">Minimum 10 candidates • Per student</p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCandidateCount(10);
+                          const alt = COURSES.find((c) => c.id !== selectedCourseId);
+                          if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
+                          notify('Group Combo (40% OFF for 10+ candidates & 2+ courses) selected!');
+                        }}
+                        className={`text-left p-3 rounded-xl border transition-all ${isComboMode && isGroupMode ? 'border-amber-600 bg-amber-50 ring-1 ring-amber-600' : 'border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-xs font-extrabold text-slate-900">4. Group Combo</p>
+                          <span className="text-[10px] font-extrabold bg-amber-600 text-white px-2 py-0.5 rounded-full">40% OFF</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">10+ candidates &amp; 2+ courses (Any Dept)</p>
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Certificate Verification Lookup */}
                   <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
                     <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Verify a Certificate</p>
@@ -666,6 +735,24 @@
                       placeholder="+91 98765 43210"
                       className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
                     />
+                  </div>
+
+                  {/* Live Fee Preview on Front Page */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-[11px] font-bold text-slate-700">
+                        {isGroupMode && isComboMode ? 'Group Combo (40% OFF)' : isGroupMode ? 'Group Discount (35% OFF)' : isComboMode ? 'Combo Course (25% OFF)' : 'Individual Course'}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        {selectedCoursesList.length} course{selectedCoursesList.length > 1 ? 's' : ''} • {candidateCount} candidate{candidateCount > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      {pricingSummary.totalBase > FINAL_FEE && (
+                        <span className="text-[10px] line-through text-slate-400 mr-1.5">₹{pricingSummary.totalBase}</span>
+                      )}
+                      <span className="text-lg font-extrabold text-emerald-700">₹{FINAL_FEE}</span>
+                    </div>
                   </div>
 
                   <button
