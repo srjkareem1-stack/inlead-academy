@@ -769,109 +769,195 @@
           </header>
 
           <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-10">
-            {/* HOME */}
+            {/* HOME — CLEAN SELF-MARKETING LANDING PAGE */}
             {step === 'home' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div className="lg:col-span-7 space-y-6">
-                  <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
-                    Verified Online Training Program
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                    {t.heroTitle}
-                  </h2>
-                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                    {t.heroSub}
-                  </p>
+              <div className="space-y-8">
+                {/* Colorful Career Hero Section */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-800 to-slate-900 text-white p-6 sm:p-10 shadow-2xl">
+                  <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl pointer-events-none" />
 
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
-                      <p className="font-extrabold text-xl text-emerald-700">{COURSES.length}</p>
-                      <p className="text-xs text-slate-500">Courses</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
-                      <p className="font-extrabold text-xl text-emerald-700">40 Qs</p>
-                      <p className="text-xs text-slate-500">Per Assessment</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm">
-                      <p className="font-extrabold text-xl text-emerald-700">Paid</p>
-                      <p className="text-xs text-slate-500">Courses</p>
-                    </div>
-                  </div>
+                  <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-7 space-y-5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-block bg-amber-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+                          ★ Career-Ready Certifications
+                        </span>
+                        <span className="inline-block bg-white/15 backdrop-blur text-emerald-100 text-[11px] font-bold px-3 py-1 rounded-full">
+                          QR-Verified • Instant PDF &amp; Email
+                        </span>
+                      </div>
 
-                  {/* Transparent Plans */}
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                        Choose Your Plan — No Hidden Charges
+                      <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                        {t.heroTitle}
+                      </h2>
+                      <p className="text-emerald-50/90 text-sm sm:text-base leading-relaxed max-w-2xl">
+                        {t.heroSub}
                       </p>
-                      <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                        Cross-Department Combo Available
-                      </span>
+
+                      {/* Language Switcher on Hero */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {[['en', 'English'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, label]) => (
+                          <button
+                            key={code}
+                            type="button"
+                            onClick={() => setLang(code)}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${lang === code ? 'bg-amber-400 text-slate-950 shadow' : 'bg-white/15 text-white hover:bg-white/25'}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3 pt-2 max-w-md">
+                        <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3 text-center">
+                          <p className="font-extrabold text-xl text-amber-300">{COURSES.length}</p>
+                          <p className="text-[11px] text-emerald-100">Courses</p>
+                        </div>
+                        <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3 text-center">
+                          <p className="font-extrabold text-xl text-amber-300">40 Qs</p>
+                          <p className="text-[11px] text-emerald-100">Per Quiz</p>
+                        </div>
+                        <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3 text-center">
+                          <p className="font-extrabold text-xl text-amber-300">15 Slides</p>
+                          <p className="text-[11px] text-emerald-100">Visual Study</p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => { setCandidateCount(1); setComboCourseIds([]); notify('Individual Course (Standard) selected!'); }}
-                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && !isGroupMode ? 'border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700' : 'border-slate-200 hover:bg-slate-50'}`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-extrabold text-slate-900">1. Individual Course</p>
-                          <span className="text-[10px] font-extrabold bg-slate-800 text-white px-2 py-0.5 rounded-full">Standard</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">1 student • 1 course</p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCandidateCount(1);
-                          const alt = COURSES.find((c) => c.id !== selectedCourseId);
-                          if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
-                          notify('Individual Combo (25% OFF for 2+ courses) selected!');
-                        }}
-                        className={`text-left p-3 rounded-xl border transition-all ${isComboMode && !isGroupMode ? 'border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700' : 'border-slate-200 hover:bg-slate-50'}`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-extrabold text-slate-900">2. Individual Combo</p>
-                          <span className="text-[10px] font-extrabold bg-emerald-700 text-white px-2 py-0.5 rounded-full">25% OFF</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">2+ courses from any department</p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => { setCandidateCount(2); setComboCourseIds([]); setStep('group-register'); notify('Group Discount (35% OFF) — Add 2+ students to generate unique codes!'); }}
-                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && isGroupMode ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600' : 'border-slate-200 hover:bg-slate-50'}`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-extrabold text-slate-900">3. Group Discount</p>
-                          <span className="text-[10px] font-extrabold bg-indigo-700 text-white px-2 py-0.5 rounded-full">35% OFF</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">Click to open Group Registration →</p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCandidateCount(2);
-                          const alt = COURSES.find((c) => c.id !== selectedCourseId);
-                          if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
-                          setStep('group-register');
-                          notify('Group Combo (40% OFF) — Add 2+ students & 2+ courses to generate unique codes!');
-                        }}
-                        className={`text-left p-3 rounded-xl border transition-all ${isComboMode && isGroupMode ? 'border-amber-600 bg-amber-50 ring-1 ring-amber-600' : 'border-slate-200 hover:bg-slate-50'}`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-extrabold text-slate-900">4. Group Combo</p>
-                          <span className="text-[10px] font-extrabold bg-amber-600 text-white px-2 py-0.5 rounded-full">40% OFF</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">Click to open Group Combo Page →</p>
-                      </button>
+                    {/* Colorful Course Domain Visual Showcase */}
+                    <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+                      <div className="bg-gradient-to-br from-emerald-500 to-teal-700 rounded-2xl p-4 shadow-lg border border-white/20 space-y-2">
+                        <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🛡️</div>
+                        <p className="font-extrabold text-sm">Food Safety &amp; HACCP</p>
+                        <p className="text-[11px] text-emerald-50/90">Levels 1–5, FSSC 22000, BRCGS, FSSAI Rules</p>
+                      </div>
+                      <div className="bg-gradient-to-br from-violet-500 to-purple-800 rounded-2xl p-4 shadow-lg border border-white/20 space-y-2">
+                        <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🔬</div>
+                        <p className="font-extrabold text-sm">Microbiology &amp; Lab</p>
+                        <p className="text-[11px] text-violet-50/90">Levels 1–5, Staining, Culture Media &amp; PCR</p>
+                      </div>
+                      <div className="bg-gradient-to-br from-amber-500 to-orange-700 rounded-2xl p-4 shadow-lg border border-white/20 space-y-2">
+                        <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🧬</div>
+                        <p className="font-extrabold text-sm">Life Sciences &amp; Bio</p>
+                        <p className="text-[11px] text-amber-50/90">Biotech, Immunology, Botany, Zoology &amp; Chem</p>
+                      </div>
+                      <div className="bg-gradient-to-br from-sky-500 to-indigo-700 rounded-2xl p-4 shadow-lg border border-white/20 space-y-2">
+                        <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🏆</div>
+                        <p className="font-extrabold text-sm">FSO &amp; Quality Audit</p>
+                        <p className="text-[11px] text-sky-50/90">FSSAI Act 2006, Labelling, TACCP &amp; VACCP</p>
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Certificate Verification Lookup */}
+                {/* 4 Clean Plan Buttons (Only Navigation — Zero Form Clutter) */}
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">Choose Your Learning Path</h3>
+                      <p className="text-xs sm:text-sm text-slate-500">Click any option below to open its dedicated registration page.</p>
+                    </div>
+                    <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                      Cross-Department Combo Available
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCandidateCount(1);
+                        setComboCourseIds([]);
+                        setStep('register');
+                      }}
+                      className="group text-left bg-white hover:bg-emerald-50 border-2 border-slate-200 hover:border-emerald-600 rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-lg">🎓</span>
+                          <span className="text-[10px] font-extrabold bg-slate-900 text-white px-2.5 py-1 rounded-full">Standard</span>
+                        </div>
+                        <h4 className="font-extrabold text-base text-slate-900">1. Individual Course</h4>
+                        <p className="text-xs text-slate-600">1 student • 1 specialized course with 15 slides &amp; 40 Qs.</p>
+                      </div>
+                      <span className="text-xs font-extrabold text-emerald-700 group-hover:translate-x-1 transition-transform inline-block">
+                        Register Individual →
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCandidateCount(1);
+                        const alt = COURSES.find((c) => c.id !== selectedCourseId);
+                        if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
+                        setStep('register');
+                      }}
+                      className="group text-left bg-white hover:bg-teal-50 border-2 border-slate-200 hover:border-teal-600 rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="w-10 h-10 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-lg">📚</span>
+                          <span className="text-[10px] font-extrabold bg-emerald-700 text-white px-2.5 py-1 rounded-full">25% OFF</span>
+                        </div>
+                        <h4 className="font-extrabold text-base text-slate-900">2. Individual Combo</h4>
+                        <p className="text-xs text-slate-600">Pick 2+ courses across any department &amp; save 25%.</p>
+                      </div>
+                      <span className="text-xs font-extrabold text-teal-700 group-hover:translate-x-1 transition-transform inline-block">
+                        Build Your Combo →
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCandidateCount(2);
+                        setComboCourseIds([]);
+                        setStep('group-register');
+                      }}
+                      className="group text-left bg-white hover:bg-indigo-50 border-2 border-slate-200 hover:border-indigo-600 rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center text-lg">👥</span>
+                          <span className="text-[10px] font-extrabold bg-indigo-700 text-white px-2.5 py-1 rounded-full">35% OFF</span>
+                        </div>
+                        <h4 className="font-extrabold text-base text-slate-900">3. Group Discount</h4>
+                        <p className="text-xs text-slate-600">2 to 100 students • 1 course • Unique code per student.</p>
+                      </div>
+                      <span className="text-xs font-extrabold text-indigo-700 group-hover:translate-x-1 transition-transform inline-block">
+                        Generate Group Codes →
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCandidateCount(2);
+                        const alt = COURSES.find((c) => c.id !== selectedCourseId);
+                        if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
+                        setStep('group-register');
+                      }}
+                      className="group text-left bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-lg">🚀</span>
+                          <span className="text-[10px] font-extrabold bg-amber-600 text-white px-2.5 py-1 rounded-full">40% OFF</span>
+                        </div>
+                        <h4 className="font-extrabold text-base text-slate-900">4. Group Combo</h4>
+                        <p className="text-xs text-slate-600">2+ students &amp; 2+ courses (Any Dept) • Maximum savings!</p>
+                      </div>
+                      <span className="text-xs font-extrabold text-amber-700 group-hover:translate-x-1 transition-transform inline-block">
+                        Start Group Combo →
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bottom Utility Row: Verify Certificate + Redeem Group Code */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
                     <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Verify a Certificate</p>
                     <form onSubmit={handleLookupCert} className="flex flex-col sm:flex-row gap-2">
@@ -897,12 +983,11 @@
                     )}
                   </div>
 
-                  {/* Individual Student Coupon Login (Only for Group Coupons) */}
-                  <div className="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm">
+                  <div className="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm flex flex-col justify-center">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs font-bold text-indigo-900">Already have a Group Coupon Code (IL-GRP-XXXX)?</p>
-                        <p className="text-[11px] text-slate-500">For Group Discount / Group Combo students only. Individual learners use the green Start Learning button →</p>
+                        <p className="text-xs font-bold text-indigo-900">Have a Group Coupon Code (IL-GRP-XXXX)?</p>
+                        <p className="text-[11px] text-slate-500">Enter your email &amp; code to open your assigned course(s).</p>
                       </div>
                       <button
                         type="button"
@@ -927,7 +1012,7 @@
                           required
                           value={studentLoginCoupon}
                           onChange={(e) => setStudentLoginCoupon(e.target.value.toUpperCase())}
-                          placeholder="COUPON (IL-GRP-XXXX)"
+                          placeholder="IL-GRP-XXXX"
                           className="border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none focus:ring-2 focus:ring-indigo-600"
                         />
                         <button type="submit" className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
@@ -937,146 +1022,160 @@
                     )}
                   </div>
                 </div>
+              </div>
+            )}
 
-                {/* Right Column: Individual / Combo Registration Form */}
-                <form onSubmit={handleStartCourse} className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 shadow-xl space-y-4">
+            {/* DEDICATED INDIVIDUAL / INDIVIDUAL COMBO REGISTRATION PAGE */}
+            {step === 'register' && (
+              <form onSubmit={handleStartCourse} className="max-w-xl mx-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
                   <div>
-                    <h3 className="font-bold text-lg text-slate-900">{t.register}</h3>
+                    <span className="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-bold px-3 py-1 rounded-full">
+                      {isComboMode ? 'Individual Combo — 25% OFF' : 'Individual Course — Standard'}
+                    </span>
+                    <h3 className="font-extrabold text-xl text-slate-900 mt-2">{t.register}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">Select your language, department, and course.</p>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">{t.langLabel}</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[['en', 'English'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, label]) => (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setLang(code)}
-                          className={`py-2 rounded-xl text-xs font-bold border transition-all ${lang === code ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Select Department</label>
-                    <select
-                      value={selectedDept}
-                      onChange={(e) => {
-                        const dept = e.target.value;
-                        setSelectedDept(dept);
-                        const list = dept === 'All Departments'
-                          ? COURSES
-                          : dept === 'Food Safety & HACCP'
-                            ? COURSES.filter((c) => !c.dept)
-                            : COURSES.filter((c) => c.dept === dept);
-                        if (list.length > 0) setSelectedCourseId(list[0].id);
-                      }}
-                      className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
-                    >
-                      {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t.courseLabel}</label>
-                    <select
-                      value={selectedCourseId}
-                      onChange={(e) => setSelectedCourseId(e.target.value)}
-                      className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
-                    >
-                      {filteredCourses.map((c) => (
-                        <option key={c.id} value={c.id}>{c.name} (₹{c.fee})</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {isComboMode && (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
-                      <p className="text-[11px] font-extrabold text-emerald-900">
-                        Add 2nd / 3rd Course from Any Department ({selectedCoursesList.length} selected)
-                      </p>
-                      <div className="max-h-36 overflow-y-auto bg-white border border-emerald-200 rounded-xl divide-y divide-slate-100">
-                        {COURSES.filter((c) => c.id !== activeCourse.id).map((c) => {
-                          const checked = comboCourseIds.includes(c.id);
-                          return (
-                            <label key={c.id} className="flex items-center justify-between gap-2 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-emerald-50/50">
-                              <span className="flex items-center gap-2">
-                                <input type="checkbox" checked={checked} onChange={() => toggleComboCourse(c.id)} className="accent-emerald-700" />
-                                <span className="font-medium text-slate-800">{c.name}</span>
-                              </span>
-                              <span className="font-bold text-emerald-700 shrink-0">₹{c.fee}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t.nameLabel}</label>
-                    <input
-                      type="text"
-                      required
-                      value={learnerName}
-                      onChange={(e) => setLearnerName(e.target.value)}
-                      placeholder="e.g., Kareem Siraj"
-                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t.emailLabel}</label>
-                    <input
-                      type="email"
-                      required
-                      value={learnerEmail}
-                      onChange={(e) => setLearnerEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                    <p className="text-[11px] text-emerald-700 mt-1">
-                      ✉ Certificate will be delivered to this email ID &amp; available for instant PDF download.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t.phoneLabel}</label>
-                    <input
-                      type="tel"
-                      value={learnerPhone}
-                      onChange={(e) => setLearnerPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
-
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">
-                        {pricingSummary.discountPct > 0 ? `${pricingSummary.discountPct}% OFF Applied` : 'Standard Fee'}
-                      </p>
-                      <p className="text-[11px] text-slate-500">{selectedCoursesList.length} course(s) • 1 student</p>
-                    </div>
-                    <div className="text-right">
-                      {pricingSummary.discountPct > 0 && (
-                        <p className="text-[11px] text-slate-400 line-through">₹{pricingSummary.totalBase}</p>
-                      )}
-                      <p className="text-lg font-extrabold text-emerald-700">₹{FINAL_FEE}</p>
-                    </div>
-                  </div>
-
                   <button
-                    type="submit"
-                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm shadow-lg"
+                    type="button"
+                    onClick={() => setStep('home')}
+                    className="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl shrink-0"
                   >
-                    {t.startBtn}
+                    ← Home
                   </button>
-                </form>
-              </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">{t.langLabel}</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[['en', 'English'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, label]) => (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => setLang(code)}
+                        className={`py-2 rounded-xl text-xs font-bold border transition-all ${lang === code ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Select Department</label>
+                  <select
+                    value={selectedDept}
+                    onChange={(e) => {
+                      const dept = e.target.value;
+                      setSelectedDept(dept);
+                      const list = dept === 'All Departments'
+                        ? COURSES
+                        : dept === 'Food Safety & HACCP'
+                          ? COURSES.filter((c) => !c.dept)
+                          : COURSES.filter((c) => c.dept === dept);
+                      if (list.length > 0) setSelectedCourseId(list[0].id);
+                    }}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
+                  >
+                    {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.courseLabel}</label>
+                  <select
+                    value={selectedCourseId}
+                    onChange={(e) => setSelectedCourseId(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
+                  >
+                    {filteredCourses.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name} (₹{c.fee})</option>
+                    ))}
+                  </select>
+                </div>
+
+                {isComboMode && (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                    <p className="text-[11px] font-extrabold text-emerald-900">
+                      Add 2nd / 3rd Course from Any Department ({selectedCoursesList.length} selected)
+                    </p>
+                    <div className="max-h-36 overflow-y-auto bg-white border border-emerald-200 rounded-xl divide-y divide-slate-100">
+                      {COURSES.filter((c) => c.id !== activeCourse.id).map((c) => {
+                        const checked = comboCourseIds.includes(c.id);
+                        return (
+                          <label key={c.id} className="flex items-center justify-between gap-2 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-emerald-50/50">
+                            <span className="flex items-center gap-2">
+                              <input type="checkbox" checked={checked} onChange={() => toggleComboCourse(c.id)} className="accent-emerald-700" />
+                              <span className="font-medium text-slate-800">{c.name}</span>
+                            </span>
+                            <span className="font-bold text-emerald-700 shrink-0">₹{c.fee}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.nameLabel}</label>
+                  <input
+                    type="text"
+                    required
+                    value={learnerName}
+                    onChange={(e) => setLearnerName(e.target.value)}
+                    placeholder="e.g., Kareem Siraj"
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.emailLabel}</label>
+                  <input
+                    type="email"
+                    required
+                    value={learnerEmail}
+                    onChange={(e) => setLearnerEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <p className="text-[11px] text-emerald-700 mt-1">
+                    ✉ Certificate will be delivered to this email ID &amp; available for instant PDF download.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.phoneLabel}</label>
+                  <input
+                    type="tel"
+                    value={learnerPhone}
+                    onChange={(e) => setLearnerPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">
+                      {pricingSummary.discountPct > 0 ? `${pricingSummary.discountPct}% OFF Applied` : 'Standard Fee'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">{selectedCoursesList.length} course(s) • 1 student</p>
+                  </div>
+                  <div className="text-right">
+                    {pricingSummary.discountPct > 0 && (
+                      <p className="text-[11px] text-slate-400 line-through">₹{pricingSummary.totalBase}</p>
+                    )}
+                    <p className="text-lg font-extrabold text-emerald-700">₹{FINAL_FEE}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm shadow-lg"
+                >
+                  {t.startBtn}
+                </button>
+              </form>
             )}
 
             {/* SEPARATE GROUP REGISTRATION & CODE GENERATOR PAGE */}
