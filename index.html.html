@@ -211,6 +211,7 @@
       });
       const [studentLoginEmail, setStudentLoginEmail] = useState('');
       const [studentLoginCoupon, setStudentLoginCoupon] = useState('');
+      const [showCouponLogin, setShowCouponLogin] = useState(false);
       const [lastGeneratedGroup, setLastGeneratedGroup] = useState(null);
       const [activeGroupDiscountPct, setActiveGroupDiscountPct] = useState(0);
 
@@ -306,6 +307,7 @@
         if (qEmail) setStudentLoginEmail(qEmail);
         if (qCoupon) setStudentLoginCoupon(qCoupon.toUpperCase());
         if (qEmail && qCoupon) {
+          setShowCouponLogin(true);
           notify('Coupon & Email loaded from your link! Click "Activate & Start" to begin.');
         }
       }, []);
@@ -886,41 +888,53 @@
                         Verify
                       </button>
                     </form>
-                    {lookupResult && lookupResult !== 'not_found' && (
-                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
-                        <p className="font-bold">✓ Valid — {lookupResult.certId}</p>
-                        <p>{lookupResult.name} • {lookupResult.courseTitle} • <b>{lookupResult.score}%</b></p>
-                      </div>
-                    )}
                     {lookupResult === 'not_found' && (
-                      <p className="text-xs text-rose-600 font-semibold">No matching certificate found on this browser.</p>
+                      <p className="text-xs font-semibold text-rose-600">No matching certificate found on this browser.</p>
+                    )}
+                    {lookupResult && lookupResult !== 'not_found' && (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-0.5 text-emerald-900">
+                        <p><b>✓ Verified:</b> {lookupResult.name} ({lookupResult.certId})</p>
+                        <p><b>Course:</b> {lookupResult.courseTitle} • Score: {lookupResult.score}%</p>
+                      </div>
                     )}
                   </div>
 
-                  {/* Individual Student Coupon Login */}
-                  <div className="bg-white border border-indigo-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
-                    <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
-                      Student Login — Redeem Unique Group Coupon
-                    </p>
-                    <form onSubmit={handleStudentCouponRedeem} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        type="email"
-                        value={studentLoginEmail}
-                        onChange={(e) => setStudentLoginEmail(e.target.value)}
-                        placeholder="Registered Email"
-                        className="border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-600"
-                      />
-                      <input
-                        type="text"
-                        value={studentLoginCoupon}
-                        onChange={(e) => setStudentLoginCoupon(e.target.value)}
-                        placeholder="Coupon (IL-GRP-XXXX)"
-                        className="border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase font-mono outline-none focus:ring-2 focus:ring-indigo-600"
-                      />
-                      <button type="submit" className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                        Activate &amp; Start
+                  {/* Individual Student Coupon Login (Only for Group Coupons) */}
+                  <div className="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-indigo-900">Already have a Group Coupon Code (IL-GRP-XXXX)?</p>
+                        <p className="text-[11px] text-slate-500">For Group Discount / Group Combo students only. Individual learners use the green Start Learning button →</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCouponLogin((v) => !v)}
+                        className="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 px-3 py-1.5 rounded-xl border border-indigo-200"
+                      >
+                        {showCouponLogin ? 'Hide' : 'Enter Coupon'}
                       </button>
-                    </form>
+                    </div>
+                    {showCouponLogin && (
+                      <form onSubmit={handleStudentCouponRedeem} className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-indigo-100">
+                        <input
+                          type="email"
+                          value={studentLoginEmail}
+                          onChange={(e) => setStudentLoginEmail(e.target.value)}
+                          placeholder="Registered Email"
+                          className="border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                        <input
+                          type="text"
+                          value={studentLoginCoupon}
+                          onChange={(e) => setStudentLoginCoupon(e.target.value)}
+                          placeholder="Coupon (IL-GRP-XXXX)"
+                          className="border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase font-mono outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                        <button type="submit" className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                          Activate &amp; Start
+                        </button>
+                      </form>
+                    )}
                   </div>
                 </div>
 
