@@ -8,6 +8,7 @@
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -794,9 +795,42 @@ window.INLEAD_CONTENT = {
         }
       };
 
-      const handleVerifyPayment = async () => {
+      const payKey = () => `inlead_pay_${learnerEmail.trim().toLowerCase()}`;
+
+      // Opens Razorpay with the exact amount locked; the certificate unlocks by itself after payment.
+      const startCheckout = async () => {
         if (pendingIds.length) return notify('Pass all course quizzes before payment.');
-        const ref = utrInput.trim();
+        if (!window.Razorpay) return notify('Payment window did not load. Refresh the page and try again.');
+        setIsPaying(true);
+        try {
+          const order = await api('/api/order', { courses: myCourseIds, email: learnerEmail, name: learnerName, couponCode: redeemedCode });
+          const rzp = new window.Razorpay({
+            key: order.keyId,
+            order_id: order.orderId,
+            amount: order.amount,
+            currency: 'INR',
+            name: 'InLead Academy',
+            description: 'Certificate fee',
+            prefill: { name: learnerName, email: learnerEmail, contact: learnerPhone },
+            handler: (r) => {
+              try { localStorage.setItem(payKey(), r.razorpay_payment_id); } catch {}
+              setUtrInput(r.razorpay_payment_id);
+              handleVerifyPayment(r.razorpay_payment_id);
+            },
+            modal: { ondismiss: () => setIsPaying(false) }
+          });
+          rzp.open();
+        } catch (err) {
+          notify(err.message || 'Could not start the payment. Try again.');
+          setIsPaying(false);
+        }
+      };
+
+      const handleVerifyPayment = async (paidId) => {
+        if (pendingIds.length) return notify('Pass all course quizzes before payment.');
+        let saved = '';
+        try { saved = localStorage.getItem(payKey()) || ''; } catch {}
+        const ref = (typeof paidId === 'string' ? paidId : utrInput || saved).trim();
         const isRazorpayId = /^pay_[A-Za-z0-9]{10,18}$/.test(ref);
         if (!isRazorpayId) {
           return notify('Enter a valid Razorpay Payment ID starting with pay_ (e.g., pay_ABC123def456).');
@@ -1797,17 +1831,20 @@ window.INLEAD_CONTENT = {
                   <span className="text-2xl font-extrabold text-emerald-700">₹{FINAL_FEE}</span>
                 </div>
 
-                <a href={getRazorpayUrl(FINAL_FEE)} target="_blank" rel="noopener noreferrer" className="block text-center w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow">
-                  Open Razorpay &amp; Pay Exact ₹{FINAL_FEE} ↗
-                </a>
+                <button type="button" disabled={isPaying} onClick={startCheckout} className="block text-center w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow">
+                  {isPaying ? 'Please wait...' : `Pay ₹${FINAL_FEE} with Razorpay →`}
+                </button>
 
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-bold text-slate-700">Enter Razorpay Payment ID</label>
-                  <input type="text" value={utrInput} onChange={(e) => setUtrInput(e.target.value)} placeholder="e.g., pay_Pxxxxxxxxxxxx" className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-                  <button disabled={isPaying} onClick={handleVerifyPayment} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm">
-                    {isPaying ? 'Verifying...' : 'Verify Payment & Unlock Certificate →'}
-                  </button>
-                </div>
+                <details className="pt-2 border-t border-slate-100">
+                  <summary className="cursor-pointer text-xs font-bold text-slate-600">Already paid but no certificate?</summary>
+                  <div className="space-y-2 pt-3">
+                    <label className="block text-xs font-bold text-slate-700">Enter Razorpay Payment ID</label>
+                    <input type="text" value={utrInput} onChange={(e) => setUtrInput(e.target.value)} placeholder="e.g., pay_Pxxxxxxxxxxxx" className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+                    <button type="button" disabled={isPaying} onClick={handleVerifyPayment} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm">
+                      {isPaying ? 'Verifying...' : 'Verify Payment & Unlock Certificate →'}
+                    </button>
+                  </div>
+                </details>
               </div>
             )}
 

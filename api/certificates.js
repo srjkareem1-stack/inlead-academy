@@ -1,6 +1,7 @@
 import { randomInt } from 'crypto';
 import { db, clean, email, fail } from './_db.js';
 import { FEES } from './_fees.js';
+import { amountDue, razorpay } from './_price.js';
 
 export default async function handler(req, res) {
   try {
@@ -18,17 +19,12 @@ export default async function handler(req, res) {
     if (courses.some((c) => !(c.score >= 70 && c.score <= 100))) return fail(res, 400, 'All quizzes must be passed.');
 
     // price is worked out here, not trusted from the browser
-    let discount = ids.length >= 2 ? 25 : 0;
-    if (b.couponCode) {
-      const [c] = await db(`coupons?code=eq.${encodeURIComponent(clean(b.couponCode))}&select=*`);
-      if (c && c.email === mail && ids.every((id) => c.course_ids.includes(id))) discount = Math.max(discount, c.discount_pct);
+    const due = await amountDue(ids, b.couponCode, mail);
+    let { ok, data: p } = await razorpay(`payments/${pid}`);
+    if (ok && p.status === 'authorized' && p.amount >= due * 100) {
+      ({ ok, data: p } = await razorpay(`payments/${pid}/capture`, { amount: p.amount, currency: p.currency }));
     }
-    const due = Math.round(ids.reduce((s, id) => s + FEES[id], 0) * (1 - discount / 100));
-
-    const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64');
-    const r = await fetch(`https://api.razorpay.com/v1/payments/${pid}`, { headers: { Authorization: `Basic ${auth}` } });
-    const p = await r.json();
-    if (!r.ok || p.status !== 'captured' || p.amount < due * 100) return fail(res, 402, `No completed payment of ₹${due} found for this ID.`);
+    if (!ok || p.status !== 'captured' || p.amount < due * 100) return fail(res, 402, `No completed payment of ₹${due} found for this ID.`);
 
     const [used] = await db(`payments?payment_id=eq.${pid}&select=email`);
     if (used && used.email !== mail) return fail(res, 409, 'This Payment ID is already used.');
