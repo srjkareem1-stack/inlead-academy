@@ -126,78 +126,156 @@
       'Agriculture & Environmental'
     ];
 
+    const SLIDE_IMAGES = {
+      temp: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=900&q=80',
+      hygiene: 'https://images.unsplash.com/photo-1584744982491-665216d95f8b?auto=format&fit=crop&w=900&q=80',
+      haccp: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80',
+      label: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80',
+      micro: 'https://images.unsplash.com/photo-1582719471384-894fbb16e074?auto=format&fit=crop&w=900&q=80',
+      fssai: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80',
+      fraud: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80',
+      dairy: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=900&q=80',
+      bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
+      chem: 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=900&q=80',
+      plant: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80',
+      default: 'https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=900&q=80'
+    };
+
     const COURSES = COURSE_DEFS.map((def) => {
       const lessons = def.topics.map((topic, i) => {
         const lower = topic.toLowerCase();
-        let summary = `Master the essential principles, regulatory standards, and practical implementation of ${topic} within ${def.name}.`;
-        let points = [
-          `Define the scope, purpose, and industry benchmarks for ${topic}.`,
-          `Identify critical monitoring checkpoints, risks, and deviation triggers.`,
-          `Maintain verifiable records and corrective action logs for audit readiness.`
-        ];
+        const stageLabel = i < 4 ? 'Foundation' : i < 10 ? 'Core Practice' : 'Compliance & Mastery';
 
-        if (/temp|zone|chill|frozen|cool|cook|reheat|hot hold|thaw|htst|ltlt|pasteur|uht/.test(lower)) {
-          summary = `Thermal control during ${topic} prevents rapid pathogen multiplication and preserves product safety and shelf-life in ${def.name}.`;
+        let category = 'default';
+        let summary = `In ${def.name}, "${topic}" is a ${stageLabel.toLowerCase()}-level pillar. Mastering it ensures consistent product quality, prevents operational errors, and prepares your team for third-party audits.`;
+        let explanation = `Understanding ${topic} requires linking the underlying science directly to daily shop-floor or laboratory execution. Every deviation in ${topic} creates measurable downstream risk in ${def.name}, so clear SOPs and ownership are essential.`;
+        let points = [
+          `Define the exact scope, acceptance criteria, and regulatory benchmark for ${topic}.`,
+          `Identify the critical monitoring checkpoint, frequency, and responsible person.`,
+          `Log observations in real time and execute documented CAPA for any deviation.`
+        ];
+        let example = `Practical Example: Before starting a shift in ${def.name}, the supervisor verifies ${topic.toLowerCase()} against the approved SOP checklist and signs the daily log sheet.`;
+
+        if (/temp|zone|chill|frozen|cool|cook|reheat|hot hold|thaw|htst|ltlt|pasteur|uht|cold chain/.test(lower)) {
+          category = 'temp';
+          summary = `Thermal control during "${topic}" directly prevents rapid pathogen multiplication and protects shelf-life in ${def.name}.`;
+          explanation = `Bacteria multiply fastest in the Temperature Danger Zone (5°C to 60°C). Properly controlling core temperatures and holding times during ${topic} ensures biological hazards are either destroyed or prevented from reaching unsafe levels.`;
           points = [
-            `Keep cold foods at ≤4°C, frozen at ≤−18°C, and hot holding above 63°C (Danger Zone: 5°C–60°C).`,
-            `Use calibrated probes/chart recorders to verify core temperature and holding time.`,
-            `Log every excursion immediately and apply corrective action (re-cook, rapid chill, or quarantine).`
+            `Maintain chilled storage at ≤4°C, frozen at ≤−18°C, and hot holding above 63°C.`,
+            `Verify core temperatures using calibrated digital probes or automated chart recorders.`,
+            `Quarantine any product experiencing a temperature excursion and record corrective action.`
           ];
+          example = `Practical Example: During ${topic}, a probe reading shows a 2°C drift above the limit — immediately adjust cooling, check door seals, log the excursion, and evaluate product safety.`;
         } else if (/hygiene|handwash|groom|uniform|ppe|sanit|clean|cip|housekeep|waste|pest/.test(lower)) {
-          summary = `Effective ${topic} minimizes biological and physical contamination risks across operational zones in ${def.name}.`;
+          category = 'hygiene';
+          summary = `Rigorous "${topic}" eliminates biological, chemical, and physical cross-contamination pathways across ${def.name}.`;
+          explanation = `Personnel, utensils, water, and waste are the most common vectors for contamination. Following validated sanitation and hygiene protocols for ${topic} breaks the chain of contamination before it reaches the product.`;
           points = [
             `Follow verified SOPs for contact time, chemical concentration, and water temperature.`,
-            `Prevent cross-contact using color-coded tools, segregated waste bins, and controlled access.`,
-            `Verify effectiveness with pre-op inspections, ATP/microbial swabs, and daily sign-off logs.`
+            `Use color-coded tools, segregated waste bins, and controlled zone access.`,
+            `Verify effectiveness via pre-op inspections, ATP swabs, and daily sign-off logs.`
           ];
-        } else if (/hazard|ccp|oprp|prp|limit|monitor|corrective|verif|valid|decision tree|haccp/.test(lower)) {
-          summary = `Systematic application of ${topic} forms the backbone of preventive risk control and audit compliance in ${def.name}.`;
+          example = `Practical Example: After completing ${topic}, QA performs a quick visual and ATP swab check before releasing the line for production.`;
+        } else if (/hazard|ccp|oprp|prp|limit|monitor|corrective|verif|valid|decision tree|haccp|qmra|pdca/.test(lower)) {
+          category = 'haccp';
+          summary = `Systematic execution of "${topic}" forms the backbone of preventive risk management in ${def.name}.`;
+          explanation = `Rather than relying solely on end-product testing, ${topic} applies science-based controls at the exact step where hazards can be prevented, eliminated, or reduced to acceptable levels.`;
           points = [
-            `Evaluate likelihood and severity to distinguish significant hazards from routine PRPs.`,
-            `Establish measurable, science-based limits with defined monitoring frequency and ownership.`,
-            `Document root-cause investigations, CAPA closure, and periodic validation evidence.`
+            `Assess likelihood and severity to distinguish routine PRPs from CCPs/oPRPs.`,
+            `Set measurable, science-based critical limits with assigned monitoring frequency.`,
+            `Document root-cause investigations (5-Whys/Fishbone) and CAPA closure evidence.`
           ];
+          example = `Practical Example: During an internal audit of ${topic}, the auditor traces one CCP monitoring log directly to the calibration certificate and CAPA report.`;
         } else if (/allergen|label|packag|date|batch|trace|recall|mass-balance|mark/.test(lower)) {
-          summary = `Accurate ${topic} protects consumers, ensures legal compliance, and enables rapid lot withdrawal when required.`;
+          category = 'label';
+          summary = `Accurate "${topic}" safeguards consumers, ensures statutory compliance, and enables rapid lot traceability.`;
+          explanation = `Most food recalls stem from undeclared allergens, misbranding, or missing batch codes. Strict verification of ${topic} guarantees every unit leaving the facility carries accurate consumer and regulatory information.`;
           points = [
-            `Verify ingredient declarations, allergen warnings, Veg/Non-Veg logos, and Use-By/Best-Before dates.`,
-            `Maintain one-step-back and one-step-forward lot coding for complete traceability.`,
-            `Conduct mock recalls and label artwork checks to prevent misbranding or cross-contact.`
+            `Verify ingredient declarations, allergen warnings, Veg/Non-Veg logos, and Use-By dates.`,
+            `Maintain one-step-back and one-step-forward lot coding for full traceability.`,
+            `Conduct periodic mock recalls and artwork verification before every packaging run.`
           ];
-        } else if (/micro|pathogen|bacter|salmonella|listeria|coli|spore|gram|stain|media|pcr|wgs|elisa|immuno|parasit/.test(lower)) {
-          summary = `Laboratory mastery of ${topic} ensures accurate detection, identification, and control of biological agents.`;
+          example = `Practical Example: Before a new packaging reel is loaded, the line leader matches the batch code and allergen box against the approved master specification for ${topic}.`;
+        } else if (/micro|pathogen|bacter|salmonella|listeria|coli|spore|gram|stain|media|pcr|wgs|elisa|immuno|parasit|autoclave/.test(lower)) {
+          category = 'micro';
+          summary = `Laboratory mastery of "${topic}" delivers accurate detection, identification, and control of biological agents.`;
+          explanation = `Reliable microbiological data depends on strict aseptic technique, calibrated equipment, and verified controls. Any lapse during ${topic} can lead to false-negative safety releases or false-positive batch holds.`;
           points = [
-            `Follow strict aseptic technique, proper incubation parameters, and positive/negative controls.`,
-            `Prevent false positives/negatives through calibrated equipment and verified reagents.`,
-            `Document raw observations, morphology/Ct results, and biosafety waste disposal.`
+            `Maintain strict aseptic technique, incubation conditions, and positive/negative controls.`,
+            `Verify reagent expiry, media sterility, and growth promotion before analysis.`,
+            `Record raw observations, Ct/morphology results, and biosafety waste disposal.`
           ];
+          example = `Practical Example: Every run of ${topic} includes a positive reference strain (ATCC control) and an uninoculated blank to confirm zero contamination.`;
         } else if (/fssai|act|section|schedule|fostac|audit|rule|regulat|license|standard|appendix|spec|formulat/.test(lower)) {
-          summary = `Regulatory alignment on ${topic} guarantees legal compliance, inspection readiness, and consumer trust.`;
+          category = 'fssai';
+          summary = `Regulatory alignment on "${topic}" guarantees legal compliance, inspection readiness, and consumer trust.`;
+          explanation = `Understanding the statutory requirements behind ${topic} helps food businesses and labs prevent penalties, pass unannounced inspections, and maintain uninterrupted licensing.`;
           points = [
-            `Review mandatory statutory limits, licensing conditions, and documentation requirements.`,
-            `Assign trained supervisors (e.g., FoSTaC) to oversee day-to-day compliance checks.`,
-            `Prepare structured dossiers, COAs, and audit trails for regulatory inspections.`
+            `Review mandatory legal limits, licensing conditions, and statutory record timelines.`,
+            `Assign trained supervisors (e.g., FoSTaC) to oversee daily compliance checks.`,
+            `Keep structured dossiers, COAs, and audit trails ready for Food Safety Officer review.`
           ];
+          example = `Practical Example: During a regulatory visit focused on ${topic}, the facility presents up-to-date Schedule IV logs, water reports, and staff medical certificates within 10 minutes.`;
         } else if (/fraud|vaccp|defense|taccp|threat|adulterat|security|insider/.test(lower)) {
-          summary = `Proactive ${topic} safeguards the supply chain against intentional adulteration, substitution, and economic fraud.`;
+          category = 'fraud';
+          summary = `Proactive "${topic}" protects the supply chain against intentional adulteration, substitution, and economic fraud.`;
+          explanation = `Unlike accidental contamination, ${topic} addresses deliberate threats motivated by economic gain or malice. Combining vulnerability mapping with supplier audits keeps high-risk ingredients secure.`;
           points = [
-            `Map vulnerable ingredients, suppliers, and access points using a risk scoring matrix.`,
-            `Enforce tamper-evident seals, background checks, and mass-balance reconciliations.`,
-            `Test high-risk lots analytically and maintain crisis escalation protocols.`
+            `Map vulnerable ingredients, bulk tankers, and access points in a risk matrix.`,
+            `Enforce tamper-evident seals, visitor logs, and mass-balance reconciliations.`,
+            `Run targeted analytical screening on high-risk commodities and retain escalation plans.`
           ];
-        } else if (/form|brix|ph|water activity|aw|fat|snf|moisture|yield|viscos|carbonat|syrup/.test(lower)) {
-          summary = `Controlling ${topic} ensures consistent product quality, legal composition standards, and microbial stability.`;
+          example = `Practical Example: On receiving a high-value ingredient linked to ${topic}, QA verifies the unbroken tamper-evident seal and cross-checks the supplier COA against the PO.`;
+        } else if (/milk|dairy|paneer|rasgulla|shake|cream/.test(lower)) {
+          category = 'dairy';
+          summary = `Process control during "${topic}" ensures dairy purity, legal Fat/SNF compliance, and microbial stability.`;
+          explanation = `Milk and dairy products are highly perishable and susceptible to adulteration. Controlling ${topic} preserves nutritional value, texture, and safety across the cold chain.`;
+          points = [
+            `Perform platform tests (acidity, MBRT, Fat/SNF, adulterants) prior to processing.`,
+            `Maintain strict CIP sanitation and cold storage at ≤4°C after thermal treatment.`,
+            `Log batch yields, moisture balance, and shelf-life stability checks.`
+          ];
+          example = `Practical Example: For ${topic}, the dairy operator confirms the Fat/SNF ratio and negative adulterant result before releasing the batch to the pasteurizer.`;
+        } else if (/biscuit|bake|dough|flour|jam|juice|beverage|brix|ph|water activity|aw|carbonat|syrup/.test(lower)) {
+          category = 'bakery';
+          summary = `Controlling "${topic}" ensures consistent sensory quality, legal composition, and shelf-life stability.`;
+          explanation = `Physicochemical parameters such as Brix, pH, moisture, and water activity (aw) directly govern whether spoilage organisms or pathogens can grow after packaging.`;
           points = [
             `Measure key physicochemical parameters against approved specification tolerances.`,
             `Calibrate refractometers, pH meters, and moisture analyzers before batch testing.`,
-            `Hold and investigate any out-of-spec (OOS) batch before releasing to dispatch.`
+            `Hold and investigate any out-of-spec (OOS) lot before releasing to dispatch.`
           ];
+          example = `Practical Example: During ${topic}, QA records Brix, pH, and seal integrity every hour to prevent yeast fermentation and premature spoilage.`;
+        } else if (/chem|titrat|hplc|spectro|buffer|acid|enzyme|biochem|protein|dna|rna|crispr|bioinfo/.test(lower)) {
+          category = 'chem';
+          summary = `Precision in "${topic}" guarantees accurate analytical measurements, reproducibility, and lab safety.`;
+          explanation = `From sample preparation to instrumental readout, ${topic} relies on calibrated glassware, verified standards, and proper handling of reagents to yield trustworthy scientific data.`;
+          points = [
+            `Prepare standard solutions accurately and verify instrument calibration curves.`,
+            `Follow MSDS/SDS guidelines, fume-hood protocols, and chemical waste segregation.`,
+            `Document raw readings, dilution factors, and replicate precision (RSD%).`
+          ];
+          example = `Practical Example: Before running samples for ${topic}, the analyst checks the blank and calibration standard to confirm accuracy within ±2%.`;
+        } else if (/plant|botany|crop|soil|agri|forest|zoology|animal|ecology|water|bod|cod|envir|pest/.test(lower)) {
+          category = 'plant';
+          summary = `Applied knowledge of "${topic}" supports sustainable ecosystems, crop health, and biological resource management.`;
+          explanation = `Biological systems interact closely with soil, water, and climate. Monitoring ${topic} enables early diagnosis of stress, disease, or environmental imbalance.`;
+          points = [
+            `Observe diagnostic signs, environmental indicators, and biological thresholds.`,
+            `Apply integrated, sustainable management practices before escalating to chemicals.`,
+            `Record field observations, sampling coordinates, and seasonal trends.`
+          ];
+          example = `Practical Example: A field biologist assessing ${topic} logs site conditions, collects representative samples, and compares findings against baseline reference data.`;
         }
 
         return {
           title: `Slide ${i + 1}: ${topic}`,
+          stageLabel,
           summary,
+          explanation,
           points,
+          example,
+          image: SLIDE_IMAGES[category] || SLIDE_IMAGES.default,
           accent: def.color,
           num: i + 1
         };
@@ -1368,7 +1446,30 @@
                   </div>
 
                   <div className="p-6 space-y-4">
-                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{currentLesson.summary}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                      <div className="md:col-span-7 space-y-3">
+                        <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+                          {currentLesson.stageLabel || 'Core Module'}
+                        </span>
+                        <p className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">{currentLesson.summary}</p>
+                        {currentLesson.explanation && (
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{currentLesson.explanation}</p>
+                        )}
+                      </div>
+                      <div className="md:col-span-5">
+                        {currentLesson.image && (
+                          <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100 aspect-[16/10]">
+                            <img
+                              src={currentLesson.image}
+                              alt={currentLesson.title}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="space-y-2">
                       {currentLesson.points.map((pt, i) => (
                         <div key={i} className="flex items-start gap-2.5 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 text-xs sm:text-sm text-slate-800">
@@ -1378,53 +1479,10 @@
                       ))}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-                      <button
-                        disabled={activeLessonIdx === 0}
-                        onClick={() => {
-                          const prevIdx = Math.max(0, activeLessonIdx - 1);
-                          setActiveLessonIdx(prevIdx);
-                          saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: prevIdx });
-                        }}
-                        className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-40"
-                      >
-                        ← Previous
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          const nextCompleted = completedLessons.includes(activeLessonIdx) ? completedLessons : [...completedLessons, activeLessonIdx];
-                          const nextIdx = activeLessonIdx < activeCourse.lessons.length - 1 ? activeLessonIdx + 1 : activeLessonIdx;
-                          setCompletedLessons(nextCompleted);
-                          setActiveLessonIdx(nextIdx);
-                          saveCourseProgress(learnerEmail, activeCourse.id, { completedLessons: nextCompleted, activeLessonIdx: nextIdx });
-                          if (activeLessonIdx >= activeCourse.lessons.length - 1) {
-                            notify('All 15 slides completed! You can now start the Quiz.');
-                          }
-                        }}
-                        className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow"
-                      >
-                        {activeLessonIdx < activeCourse.lessons.length - 1 ? 'Mark Complete & Next →' : 'Mark Final Slide Complete ✓'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* QUIZ */}
-            {step === 'quiz' && (
-              <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
-                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 sticky top-[61px] z-20 shadow-sm">
-                  <div>
-                    <h2 className="font-bold text-sm sm:text-base text-slate-900">{activeCourse.name}</h2>
-                    <p className="text-[11px] sm:text-xs text-slate-500">Pass mark: {activeCourse.passMark}% • Q1 to Q{QUIZ_QUESTIONS.length} (Shuffled)</p>
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    {!quizSubmitted && (
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border ${timeLeft < 180 ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-slate-900 text-emerald-400 border-slate-800'}`}>
-                        ⏱ {formatTimer(timeLeft)}
-                      </span>
+                    {currentLesson.example && (
+                      <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs sm:text-sm text-amber-950 leading-relaxed">
+                        <b>💡 </b>{currentLesson.example}
+                      </div>
                     )}
                     <button onClick={() => setStep('learn')} className="text-xs font-semibold text-slate-600 hover:underline px-2 py-1">← Slides</button>
                   </div>
