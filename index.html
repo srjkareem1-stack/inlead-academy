@@ -1619,21 +1619,43 @@ window.INLEAD_CONTENT = {
                             activeLessonIdx: nextIdx
                           });
                           if (isLast && updatedDone.length >= activeCourse.lessons.length) {
-                            notify('All 15 slides completed! You can now start the Quiz.');
-                          } else {
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            // start the quiz straight away
+                            prepareShuffledQuiz(); setAnswers({}); setQuizSubmitted(false); setStep('quiz');
+                          } else if (isLast) {
+                            const missing = activeCourse.lessons.findIndex((_, i) => !updatedDone.includes(i));
+                            setActiveLessonIdx(missing);
+                            saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: missing });
+                            notify(`Slide ${missing + 1} is not completed yet.`);
                           }
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="text-xs font-bold px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow"
                       >
                         {activeLessonIdx < activeCourse.lessons.length - 1
                           ? 'Mark Complete & Next Slide →'
-                          : completedLessons.includes(activeLessonIdx)
-                            ? '✓ Slide 15 Completed'
-                            : 'Complete Final Slide (15/15) ✓'}
+                          : 'Finish & Start Quiz →'}
                       </button>
                     </div>
                   </div>
+                </div>
+
+                {/* quiz-cta: always visible under the slide */}
+                <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-sm space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (allLessonsDone) { prepareShuffledQuiz(); setAnswers({}); setQuizSubmitted(false); setStep('quiz'); }
+                      else {
+                        const next = activeCourse.lessons.findIndex((_, i) => !completedLessons.includes(i));
+                        setActiveLessonIdx(next);
+                        saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: next });
+                      }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`w-full text-sm font-extrabold py-3.5 rounded-xl ${allLessonsDone ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow' : 'bg-amber-100 text-amber-900'}`}
+                  >
+                    {allLessonsDone ? 'Start Quiz (40 Qs) →' : `Quiz unlocks after ${activeCourse.lessons.length - completedLessons.length} more slide(s) • Go to next one`}
+                  </button>
                 </div>
 
                 {/* Quick Jump Pills for All 15 Slides */}
