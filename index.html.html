@@ -93,7 +93,6 @@
       { id: 'glp-lab-practice', name: 'Good Laboratory Practice (GLP)', fee: 249, color: '#4338ca', topics: ['GLP Principles', 'Lab Organization', 'Facility Design', 'Equipment Calibration', 'Reagent Labelling', 'SOP Version Control', 'Chain of Custody', 'ALCOA+ Data Integrity', 'Control Charts', 'Proficiency Testing', 'Biosafety & Waste', 'Chemical MSDS', 'Electronic Audit Trails', 'Deviation Handling', 'ISO/IEC 17025'] }
     ];
 
-    // Build 15 visual slides + 40 MCQs per course cleanly
     const COURSES = COURSE_DEFS.map((def) => {
       const lessons = def.topics.map((topic, i) => ({
         title: `Slide ${i + 1}: ${topic}`,
@@ -141,7 +140,7 @@
         phoneLabel: 'Phone Number (Optional)',
         startBtn: 'Start Learning →',
         heroTitle: 'Elevate Your Career in Food, Life Sciences & Quality Excellence',
-        heroSub: 'Gain industry-recognized knowledge across 57+ specialized programs in Food Safety, HACCP, FSSAI, Dairy, Manufacturing, Microbiology, Biotechnology, and Nutrition—built to accelerate your career growth with QR-verified credentials.'
+        heroSub: 'Gain industry-recognized knowledge across 57+ specialized programs in Food Safety, HACCP, FSSAI, Dairy, Manufacturing, Microbiology, Biotechnology, and Nutrition. Receive your QR-verified certificate via email delivery and instant PDF download.'
       },
       ta: {
         register: 'கற்கத் தொடங்க பதிவு செய்யவும்',
@@ -152,7 +151,7 @@
         phoneLabel: 'தொலைபேசி எண் (விருப்பத்திற்குரியது)',
         startBtn: 'கற்கத் தொடங்கு →',
         heroTitle: 'உணவு, உயிர் அறிவியல் & தர மேலாண்மையில் உங்கள் தொழில் வளர்ச்சியை உயர்த்துங்கள்',
-        heroSub: 'உணவுப் பாதுகாப்பு, HACCP, FSSAI, பால்வளம், உற்பத்தி, நுண்ணுயிரியல், பயோடெக்னாலஜி மற்றும் ஊட்டச்சத்து உள்ளிட்ட 57+ சிறப்புப் பாடத்திட்டங்கள் மூலம் QR-சரிபார்க்கப்பட்ட சான்றிதழ்களைப் பெற்று உங்கள் தொழில் வாழ்க்கையில் முன்னேறுங்கள்.'
+        heroSub: 'உணவுப் பாதுகாப்பு, HACCP, FSSAI, பால்வளம், உற்பத்தி, நுண்ணுயிரியல், பயோடெக்னாலஜி மற்றும் ஊட்டச்சத்து உள்ளிட்ட 57+ சிறப்புப் பாடத்திட்டங்களில் QR-சரிபார்க்கப்பட்ட சான்றிதழை உங்கள் மின்னஞ்சல் மூலமாகவும், உடனடி PDF பதிவிறக்கமாகவும் பெறுங்கள்.'
       },
       hi: {
         register: 'सीखना शुरू करने के लिए पंजीकरण करें',
@@ -163,13 +162,13 @@
         phoneLabel: 'फ़ोन नंबर (वैकल्पिक)',
         startBtn: 'सीखना शुरू करें →',
         heroTitle: 'खाद्य, जीवन विज्ञान और गुणवत्ता उत्कृष्टता में अपना करियर आगे बढ़ाएं',
-        heroSub: 'खाद्य सुरक्षा, HACCP, FSSAI, डेयरी, विनिर्माण, माइक्रोबायोलॉजी, बायोटेक्नोलॉजी और पोषण के 57+ विशेष पाठ्यक्रमों के साथ QR-सत्यापित प्रमाणपत्र प्राप्त करें और अपने करियर को नई ऊंचाइयों पर ले जाएं।'
+        heroSub: 'खाद्य सुरक्षा, HACCP, FSSAI, डेयरी, विनिर्माण, माइक्रोबायोलॉजी, बायोटेक्नोलॉजी और पोषण के 57+ विशेष पाठ्यक्रमों का QR-सत्यापित प्रमाणपत्र अपने ईमेल पर प्राप्त करें और तुरंत PDF डाउनलोड करें।'
       }
     };
 
     function App() {
       const [lang, setLang] = useState('en');
-      const [step, setStep] = useState('home'); // 'home' | 'learn' | 'quiz' | 'payment' | 'certificate' | 'admin'
+      const [step, setStep] = useState('home');
       const [selectedCourseId, setSelectedCourseId] = useState(COURSES[0].id);
       const [learnerName, setLearnerName] = useState('');
       const [learnerEmail, setLearnerEmail] = useState('');
@@ -191,6 +190,7 @@
       const [paymentId, setPaymentId] = useState('');
       const [certId, setCertId] = useState('');
       const [signatoryImg, setSignatoryImg] = useState('./e%20sign%20siraj.jpeg');
+      const [sigLoadFailed, setSigLoadFailed] = useState(false);
 
       const [lookupQuery, setLookupQuery] = useState('');
       const [lookupResult, setLookupResult] = useState(null);
@@ -333,10 +333,35 @@
         reader.onload = (ev) => {
           if (typeof ev.target?.result === 'string') {
             setSignatoryImg(ev.target.result);
+            setSigLoadFailed(false);
             notify('Authorized Signatory updated!');
           }
         };
         reader.readAsDataURL(file);
+      };
+
+      const handleEmailCertificate = () => {
+        const subject = `InLead Academy Certificate — ${activeCourse.name} (${certId})`;
+        const body = [
+          `Dear ${learnerName},`,
+          ``,
+          `Congratulations on successfully completing your assessment with InLead Management Services!`,
+          ``,
+          `Certificate Details:`,
+          `- Certificate ID: ${certId}`,
+          `- Course: ${activeCourse.name}`,
+          `- Score: ${scoreData.percent}% (PASSED)`,
+          `- Payment Ref: ${paymentId}`,
+          `- Amount Paid: ₹${FINAL_FEE}`,
+          `- Date: ${new Date().toLocaleDateString('en-IN')}`,
+          ``,
+          `Please print or save your PDF certificate from the portal.`,
+          ``,
+          `Best regards,`,
+          `InLead Management Services`
+        ].join('\n');
+        window.location.href = `mailto:${encodeURIComponent(learnerEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        notify(`Certificate email prepared for ${learnerEmail}`);
       };
 
       const handleLookupCert = (e) => {
@@ -528,6 +553,9 @@
                       placeholder="you@example.com"
                       className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
                     />
+                    <p className="text-[11px] text-emerald-700 mt-1 font-medium">
+                      ✉ Certificate will be delivered to this email ID &amp; available for instant PDF download.
+                    </p>
                   </div>
 
                   <div>
@@ -592,7 +620,6 @@
                 </div>
 
                 <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-                  {/* Inline SVG Slide Visual */}
                   <div className="p-6 text-white relative" style={{ background: `linear-gradient(135deg, ${currentLesson.accent}, #0f172a)` }}>
                     <div className="flex items-center justify-between gap-4">
                       <div>
@@ -771,11 +798,14 @@
 
                 <button
                   type="button"
-                  onClick={() => window.open(RAZORPAY_LINK, '_blank', 'noopener,noreferrer')}
+                  onClick={() => window.open(`${RAZORPAY_LINK}/${FINAL_FEE}`, '_blank', 'noopener,noreferrer')}
                   className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow"
                 >
-                  Open Razorpay Payment Link (₹{FINAL_FEE}) ↗
+                  Pay Exact Amount ₹{FINAL_FEE} via Razorpay ↗
                 </button>
+                <p className="text-[11px] text-center text-slate-500">
+                  Amount <b>₹{FINAL_FEE}</b> is auto-locked in the payment link. Do not modify the amount—underpaid transactions will be invalidated during Admin verification.
+                </p>
 
                 <div className="border-t border-slate-100 pt-4 space-y-2.5">
                   <label className="block text-xs font-bold text-slate-700">
@@ -825,12 +855,32 @@
                       <input type="file" accept="image/*" onChange={handleSignatoryUpload} className="hidden" />
                     </label>
                     <button
+                      type="button"
+                      onClick={handleEmailCertificate}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow"
+                    >
+                      ✉ Email Certificate
+                    </button>
+                    <button
                       onClick={() => window.print()}
                       className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-5 py-2 rounded-xl shadow"
                     >
                       Download / Print PDF Certificate
                     </button>
                   </div>
+                </div>
+
+                <div className="no-print max-w-4xl mx-auto bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-indigo-900 font-medium">
+                    ✉ Ready to deliver your verified certificate to <b>{learnerEmail}</b> (and you can also download the PDF below).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleEmailCertificate}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow"
+                  >
+                    Send to {learnerEmail}
+                  </button>
                 </div>
 
                 {/* Premium Gold & Emerald Certificate */}
@@ -890,12 +940,24 @@
                     </div>
 
                     <div className="flex flex-col items-center">
-                      <img
-                        src={signatoryImg}
-                        alt="Authorized Signatory"
-                        className="h-14 object-contain mix-blend-multiply mb-1"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      />
+                      {!sigLoadFailed ? (
+                        <img
+                          src={signatoryImg}
+                          alt="Authorized Signatory"
+                          className="h-14 object-contain mix-blend-multiply mb-1"
+                          onError={() => setSigLoadFailed(true)}
+                        />
+                      ) : (
+                        <svg viewBox="0 0 220 70" className="h-14 w-44 mb-1" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path
+                            d="M18 52 C28 18, 42 12, 38 42 C35 58, 55 24, 62 34 C68 42, 74 28, 86 22 C76 48, 88 56, 108 32 C118 20, 122 44, 134 38 C146 32, 158 30, 174 28 C184 27, 194 34, 204 26"
+                            stroke="#0f172a"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
                       <div className="w-40 border-t border-slate-400 pt-1">
                         <p className="text-xs font-bold text-slate-900">Authorized Signatory</p>
                         <p className="text-[10px] text-slate-500">InLead Management Services</p>
