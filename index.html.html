@@ -127,11 +127,10 @@
 
       const quiz = Array.from({ length: 40 }, (_, i) => {
         const topic = def.topics[i % def.topics.length];
-        const correct = `Verify ${topic.toLowerCase()} against documented standards and maintain records`;
         return {
           q: `In ${def.name}, which practice best ensures compliance regarding "${topic}"?`,
           options: [
-            correct,
+            `Verify ${topic.toLowerCase()} against documented standards and maintain records`,
             `Skip monitoring unless a customer files a formal complaint`,
             `Rely only on visual memory without maintaining logs`,
             `Delegate verification entirely to untrained temporary staff`
@@ -140,13 +139,7 @@
         };
       });
 
-      return {
-        ...def,
-        lessons,
-        quiz,
-        passMark: 70,
-        quizMinutes: 30
-      };
+      return { ...def, lessons, quiz, passMark: 70, quizMinutes: 30 };
     });
 
     const UI_TEXT = {
@@ -196,25 +189,39 @@
       const [step, setStep] = useState('home');
       const [selectedDept, setSelectedDept] = useState('All Departments');
       const [selectedCourseId, setSelectedCourseId] = useState(COURSES[0].id);
+      const [comboCourseIds, setComboCourseIds] = useState([]);
+      const [candidateCount, setCandidateCount] = useState(1);
+
       const [learnerName, setLearnerName] = useState('');
       const [learnerEmail, setLearnerEmail] = useState('');
       const [learnerPhone, setLearnerPhone] = useState('');
+
+      const [orgName, setOrgName] = useState('');
+      const [coordinatorName, setCoordinatorName] = useState('');
+      const [coordinatorEmail, setCoordinatorEmail] = useState('');
+      const [paymentModel, setPaymentModel] = useState('company');
       const [groupMembers, setGroupMembers] = useState(() =>
-        Array.from({ length: 10 }, () => ({ name: '', email: '', phone: '' }))
+        Array.from({ length: 2 }, () => ({ name: '', email: '', phone: '' }))
       );
+      const [groups, setGroups] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('inlead_groups') || '[]'); } catch { return []; }
+      });
+      const [coupons, setCoupons] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('inlead_coupons') || '[]'); } catch { return []; }
+      });
+      const [studentLoginEmail, setStudentLoginEmail] = useState('');
+      const [studentLoginCoupon, setStudentLoginCoupon] = useState('');
+      const [lastGeneratedGroup, setLastGeneratedGroup] = useState(null);
 
       const [activeLessonIdx, setActiveLessonIdx] = useState(0);
       const [completedLessons, setCompletedLessons] = useState([]);
-
       const [shuffledQuiz, setShuffledQuiz] = useState([]);
       const [answers, setAnswers] = useState({});
       const [quizSubmitted, setQuizSubmitted] = useState(false);
-      const [timeLeft, setTimeLeft] = useState(1800);
+      const [timeLeft, setTimeLeft] = useState(30 * 60);
 
       const [couponInput, setCouponInput] = useState('');
       const [appliedCoupon, setAppliedCoupon] = useState(null);
-      const [comboCourseIds, setComboCourseIds] = useState([]);
-      const [candidateCount, setCandidateCount] = useState(1);
       const [utrInput, setUtrInput] = useState('');
       const [isPaying, setIsPaying] = useState(false);
       const [isPaid, setIsPaid] = useState(false);
@@ -259,10 +266,10 @@
       }, [activeCourse.id, comboCourseIds]);
 
       const isComboMode = selectedCoursesList.length >= 2;
-      const isGroupMode = Number(candidateCount) >= 10;
+      const isGroupMode = Number(candidateCount) >= 2;
 
       useEffect(() => {
-        const targetLen = Math.max(10, Number(candidateCount) || 10);
+        const targetLen = isGroupMode ? Math.max(2, Number(candidateCount) || 2) : 2;
         setGroupMembers((prev) => {
           if (prev.length === targetLen) return prev;
           if (prev.length < targetLen) {
@@ -270,10 +277,42 @@
           }
           return prev.slice(0, targetLen);
         });
-      }, [candidateCount]);
+      }, [candidateCount, isGroupMode]);
 
       const updateGroupMember = (idx, field, value) => {
         setGroupMembers((prev) => prev.map((m, i) => (i === idx ? { ...m, [field]: value } : m)));
+      };
+
+      const addGroupStudentRow = () => {
+        setCandidateCount((c) => Math.max(2, Number(c) || 2) + 1);
+      };
+
+      const removeGroupStudentRow = (idx) => {
+        if (groupMembers.length <= 2) return notify('Minimum 2 students required for Group plans.');
+        setGroupMembers((prev) => prev.filter((_, i) => i !== idx));
+        setCandidateCount((c) => Math.max(2, (Number(c) || 2) - 1));
+      };
+
+      const generateUniqueCouponCode = (existingSet) => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        do {
+          let rand = '';
+          for (let i = 0; i < 4; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+          code = `IL-GRP-${rand}`;
+        } while (existingSet.has(code));
+        existingSet.add(code);
+        return code;
+      };
+
+      const saveGroups = (next) => {
+        setGroups(next);
+        try { localStorage.setItem('inlead_groups', JSON.stringify(next)); } catch {}
+      };
+
+      const saveCoupons = (next) => {
+        setCoupons(next);
+        try { localStorage.setItem('inlead_coupons', JSON.stringify(next)); } catch {}
       };
 
       const pricingSummary = useMemo(() => {
@@ -284,17 +323,17 @@
         let discountLabel = '';
         if (isGroupMode && isComboMode) {
           discountPct = 40;
-          discountLabel = 'Group Combo Offer (10+ Candidates & 2+ Courses) — 40% OFF';
+          discountLabel = 'Group Combo Offer (2+ Students & 2+ Courses) — 40% OFF';
         } else if (isGroupMode) {
           discountPct = 35;
-          discountLabel = 'Group Discount (10+ Candidates) — 35% OFF per student';
+          discountLabel = 'Group Discount (2+ Students) — 35% OFF per student';
         } else if (isComboMode) {
           discountPct = 25;
-          discountLabel = 'Individual Combo Offer (2+ Cross-Dept Courses) — 25% OFF';
+          discountLabel = 'Individual Combo Offer (2+ Courses) — 25% OFF';
         }
 
         let afterOffer = Math.round(totalBase * (1 - discountPct / 100));
-        if (appliedCoupon) {
+        if (appliedCoupon && discountPct === 0) {
           if (appliedCoupon.type === 'percent') {
             afterOffer = Math.max(1, Math.round(afterOffer * (1 - appliedCoupon.value / 100)));
           } else {
@@ -372,16 +411,61 @@
       const handleStartCourse = (e) => {
         e.preventDefault();
         if (isGroupMode) {
-          const validMembers = groupMembers.filter((m) => m.name.trim() && m.email.trim());
-          if (validMembers.length < 10) {
-            return notify(`Group mode requires at least 10 candidates with Name & Email (${validMembers.length}/10 entered).`);
+          if (!coordinatorName.trim() || !coordinatorEmail.trim()) {
+            return notify('Please enter coordinator name and email.');
           }
+          const validMembers = groupMembers.filter((m) => m.name.trim() && m.email.trim());
+          if (validMembers.length < 2) {
+            return notify(`Group mode requires at least 2 students with Name & Email (${validMembers.length}/2 entered).`);
+          }
+          const emails = validMembers.map((m) => m.email.trim().toLowerCase());
+          const uniqueEmails = new Set(emails);
+          if (uniqueEmails.size !== emails.length) {
+            return notify('Duplicate student email detected in the same group. Each student must have a unique email.');
+          }
+
+          const existingSet = new Set(coupons.map((c) => c.code));
+          const groupId = 'GRP-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+          const expiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+          const courseIds = selectedCoursesList.map((c) => c.id);
+          const courseNames = selectedCoursesList.map((c) => c.name);
+          const newCoupons = validMembers.map((m) => ({
+            code: generateUniqueCouponCode(existingSet),
+            groupId,
+            studentName: m.name.trim(),
+            email: m.email.trim().toLowerCase(),
+            phone: m.phone.trim(),
+            courseIds,
+            courseNames,
+            discountPct: pricingSummary.discountPct,
+            status: paymentModel === 'company' ? 'Reserved' : 'Active',
+            expiry,
+            createdAt: new Date().toISOString()
+          }));
+          const newGroup = {
+            groupId,
+            orgName: orgName.trim() || 'Independent Group',
+            coordinatorName: coordinatorName.trim(),
+            coordinatorEmail: coordinatorEmail.trim().toLowerCase(),
+            paymentModel,
+            studentCount: validMembers.length,
+            courseNames,
+            discountPct: pricingSummary.discountPct,
+            totalFee: pricingSummary.finalTotal,
+            status: paymentModel === 'company' ? 'Pending Group Payment' : 'Active (Individual Pay)',
+            createdAt: new Date().toLocaleDateString('en-IN')
+          };
+          saveGroups([newGroup, ...groups]);
+          saveCoupons([...newCoupons, ...coupons]);
+          setLastGeneratedGroup({ group: newGroup, coupons: newCoupons });
           setLearnerName(validMembers[0].name.trim());
           setLearnerEmail(validMembers[0].email.trim());
           setLearnerPhone(validMembers[0].phone.trim());
-        } else {
-          if (!learnerName.trim() || !learnerEmail.trim()) return notify('Please enter your full name and email.');
+          setStep('group-coupons');
+          notify(`Group ${groupId} registered! ${newCoupons.length} unique coupons generated.`);
+          return;
         }
+        if (!learnerName.trim() || !learnerEmail.trim()) return notify('Please enter your full name and email.');
         setCompletedLessons([]);
         setActiveLessonIdx(0);
         setAnswers({});
@@ -393,6 +477,53 @@
         setCouponInput('');
         prepareShuffledQuiz();
         setStep('learn');
+      };
+
+      const handleStudentCouponRedeem = (e) => {
+        e.preventDefault();
+        const email = studentLoginEmail.trim().toLowerCase();
+        const code = studentLoginCoupon.trim().toUpperCase();
+        if (!email || !code) return notify('Enter both your registered email and unique coupon code.');
+        const idx = coupons.findIndex((c) => c.code === code);
+        if (idx === -1) return notify('Coupon code not found.');
+        const coupon = coupons[idx];
+        if (coupon.email !== email) return notify('This coupon is bound to a different student email address.');
+        if (coupon.status === 'Redeemed') return notify('This coupon has already been redeemed and cannot be reused.');
+        if (coupon.status === 'Expired') return notify('This coupon has expired.');
+        if (coupon.status === 'Reserved') return notify('This coupon is reserved pending company group payment.');
+
+        const updated = coupons.map((c, i) =>
+          i === idx ? { ...c, status: 'Redeemed', redeemedAt: new Date().toISOString() } : c
+        );
+        saveCoupons(updated);
+        setLearnerName(coupon.studentName);
+        setLearnerEmail(coupon.email);
+        setLearnerPhone(coupon.phone || '');
+        if (coupon.courseIds?.length) setSelectedCourseId(coupon.courseIds[0]);
+        setComboCourseIds(coupon.courseIds?.slice(1) || []);
+        setCandidateCount(1);
+        setCompletedLessons([]);
+        setActiveLessonIdx(0);
+        setAnswers({});
+        setQuizSubmitted(false);
+        prepareShuffledQuiz();
+        setStep('learn');
+        notify(`Welcome ${coupon.studentName}! Coupon ${code} redeemed.`);
+      };
+
+      const handleExportCouponsCSV = () => {
+        const headers = ['Coupon Code', 'Group ID', 'Student Name', 'Email', 'Phone', 'Courses', 'Discount %', 'Status', 'Expiry'];
+        const rows = coupons.map((c) => [
+          c.code, c.groupId, `"${c.studentName}"`, c.email, c.phone || '', `"${(c.courseNames || []).join(' | ')}"`, c.discountPct, c.status, c.expiry
+        ].join(','));
+        const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `inlead-coupons-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify('Coupons CSV exported.');
       };
 
       const handleApplyCoupon = () => {
@@ -430,7 +561,7 @@
           });
           setStep('certificate');
           notify('Payment verified! Certificate unlocked.');
-        }, 900);
+        }, 700);
       };
 
       const handleSignatoryUpload = (e) => {
@@ -499,6 +630,7 @@
 
       const currentLesson = activeCourse.lessons[activeLessonIdx] || activeCourse.lessons[0];
       const progressPct = Math.round((completedLessons.length / activeCourse.lessons.length) * 100);
+      const allLessonsDone = completedLessons.length >= activeCourse.lessons.length;
 
       return (
         <div className="min-h-screen flex flex-col">
@@ -574,7 +706,7 @@
                     </div>
                   </div>
 
-                  {/* Transparent Plans & Offers on Front Page */}
+                  {/* Transparent Plans */}
                   <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
@@ -588,8 +720,8 @@
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <button
                         type="button"
-                        onClick={() => { setCandidateCount(1); setComboCourseIds([]); notify('Individual Course plan selected.'); }}
-                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && !isGroupMode ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`}
+                        onClick={() => { setCandidateCount(1); setComboCourseIds([]); notify('Individual Course selected.'); }}
+                        className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && !isGroupMode ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'border-slate-200 hover:bg-slate-50'}`}
                       >
                         <p className="text-xs font-extrabold text-slate-900">1. Individual Course</p>
                         <p className="text-[11px] text-slate-600 mt-0.5">Single course • Standard fee</p>
@@ -601,12 +733,12 @@
                           setCandidateCount(1);
                           const alt = COURSES.find((c) => c.id !== selectedCourseId);
                           if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
-                          notify('Combo Course (25% OFF) selected! Choose extra courses below.');
+                          notify('Individual Combo (25% OFF) selected!');
                         }}
                         className={`text-left p-3 rounded-xl border transition-all ${isComboMode && !isGroupMode ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-extrabold text-slate-900">2. Combo Course</p>
+                          <p className="text-xs font-extrabold text-slate-900">2. Individual Combo</p>
                           <span className="text-[10px] font-extrabold bg-emerald-700 text-white px-2 py-0.5 rounded-full">25% OFF</span>
                         </div>
                         <p className="text-[11px] text-slate-600 mt-0.5">2+ courses from any department</p>
@@ -614,23 +746,23 @@
 
                       <button
                         type="button"
-                        onClick={() => { setCandidateCount(10); setComboCourseIds([]); notify('Group Discount (35% OFF for 10+ candidates) selected!'); }}
+                        onClick={() => { setCandidateCount(2); setComboCourseIds([]); notify('Group Discount (35% OFF for 2+ students) selected!'); }}
                         className={`text-left p-3 rounded-xl border transition-all ${!isComboMode && isGroupMode ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600' : 'border-slate-200 hover:bg-slate-50'}`}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <p className="text-xs font-extrabold text-slate-900">3. Group Discount</p>
                           <span className="text-[10px] font-extrabold bg-indigo-700 text-white px-2 py-0.5 rounded-full">35% OFF</span>
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">Minimum 10 candidates • Per student</p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">Minimum 2 students • 1 course</p>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => {
-                          setCandidateCount(10);
+                          setCandidateCount(2);
                           const alt = COURSES.find((c) => c.id !== selectedCourseId);
                           if (alt && comboCourseIds.length === 0) setComboCourseIds([alt.id]);
-                          notify('Group Combo (40% OFF for 10+ candidates & 2+ courses) selected!');
+                          notify('Group Combo (40% OFF for 2+ students & 2+ courses) selected!');
                         }}
                         className={`text-left p-3 rounded-xl border transition-all ${isComboMode && isGroupMode ? 'border-amber-600 bg-amber-50 ring-1 ring-amber-600' : 'border-slate-200 hover:bg-slate-50'}`}
                       >
@@ -638,7 +770,7 @@
                           <p className="text-xs font-extrabold text-slate-900">4. Group Combo</p>
                           <span className="text-[10px] font-extrabold bg-amber-600 text-white px-2 py-0.5 rounded-full">40% OFF</span>
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">10+ candidates &amp; 2+ courses (Any Dept)</p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">2+ students &amp; 2+ courses (Any Dept)</p>
                       </button>
                     </div>
                   </div>
@@ -668,94 +800,96 @@
                       <p className="text-xs text-rose-600 font-semibold">No matching certificate found on this browser.</p>
                     )}
                   </div>
+
+                  {/* Individual Student Coupon Login */}
+                  <div className="bg-white border border-indigo-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
+                    <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                      Student Login — Redeem Unique Group Coupon
+                    </p>
+                    <form onSubmit={handleStudentCouponRedeem} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="email"
+                        value={studentLoginEmail}
+                        onChange={(e) => setStudentLoginEmail(e.target.value)}
+                        placeholder="Registered Email"
+                        className="border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                      <input
+                        type="text"
+                        value={studentLoginCoupon}
+                        onChange={(e) => setStudentLoginCoupon(e.target.value)}
+                        placeholder="Coupon (IL-GRP-XXXX)"
+                        className="border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase font-mono outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                      <button type="submit" className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                        Activate &amp; Start
+                      </button>
+                    </form>
+                  </div>
                 </div>
 
                 {/* Registration Form */}
-                <form onSubmit={handleStartCourse} className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-                  <h3 className="font-bold text-lg text-slate-900">{t.register}</h3>
+                <form onSubmit={handleStartCourse} className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+                  <h3 className="font-extrabold text-lg text-slate-900">{t.register}</h3>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.langLabel}</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">{t.langLabel}</label>
                     <div className="grid grid-cols-3 gap-2">
-                      {[{ k: 'en', l: 'English' }, { k: 'ta', l: 'தமிழ்' }, { k: 'hi', l: 'हिन्दी' }].map((item) => (
+                      {[{ id: 'en', label: 'English' }, { id: 'ta', label: 'தமிழ்' }, { id: 'hi', label: 'हिन्दी' }].map((l) => (
                         <button
-                          key={item.k}
+                          key={l.id}
                           type="button"
-                          onClick={() => setLang(item.k)}
-                          className={`py-2 rounded-xl text-xs font-bold border transition-colors ${
-                            lang === item.k
-                              ? 'bg-emerald-700 text-white border-emerald-700'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                          }`}
+                          onClick={() => setLang(l.id)}
+                          className={`py-2 rounded-xl text-xs font-bold border ${lang === l.id ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-200'}`}
                         >
-                          {item.l}
+                          {l.label}
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Select Department</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Select Department</label>
                     <select
                       value={selectedDept}
                       onChange={(e) => {
-                        const dept = e.target.value;
-                        setSelectedDept(dept);
-                        const nextList = dept === 'All Departments' ? COURSES : (dept === 'Food Safety & HACCP' ? COURSES.filter((c) => !c.dept) : COURSES.filter((c) => c.dept === dept));
-                        if (nextList.length > 0) setSelectedCourseId(nextList[0].id);
+                        const d = e.target.value;
+                        setSelectedDept(d);
+                        const list = d === 'All Departments' ? COURSES : d === 'Food Safety & HACCP' ? COURSES.filter((c) => !c.dept) : COURSES.filter((c) => c.dept === d);
+                        if (list.length > 0) setSelectedCourseId(list[0].id);
                       }}
                       className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
                     >
-                      {DEPARTMENTS.map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
+                      {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">{t.courseLabel}</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t.courseLabel}</label>
                     <select
                       value={selectedCourseId}
                       onChange={(e) => setSelectedCourseId(e.target.value)}
                       className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-600"
                     >
-                      {filteredCourses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} (₹{c.fee})
-                        </option>
-                      ))}
+                      {filteredCourses.map((c) => <option key={c.id} value={c.id}>{c.name} (₹{c.fee})</option>)}
                     </select>
                   </div>
 
-                  {/* Additional Combo Courses Selector (Visible in Combo / Group Combo mode) */}
                   {isComboMode && (
-                    <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="block text-[11px] font-extrabold text-emerald-900">
-                          Add Extra Combo Courses (Any Dept) — {selectedCoursesList.length} Selected
-                        </label>
-                        <span className="text-[10px] font-bold bg-emerald-700 text-white px-2 py-0.5 rounded-full">
-                          {isGroupMode ? '40% OFF' : '25% OFF'}
-                        </span>
-                      </div>
-                      <div className="max-h-36 overflow-y-auto border border-emerald-200 rounded-xl bg-white divide-y divide-slate-100">
-                        {COURSES.filter((c) => c.id !== selectedCourseId).map((c) => {
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                      <p className="text-[11px] font-extrabold text-emerald-900">
+                        Add 2nd / 3rd Course from Any Department ({selectedCoursesList.length} selected)
+                      </p>
+                      <div className="max-h-36 overflow-y-auto bg-white border border-emerald-200 rounded-xl divide-y divide-slate-100">
+                        {COURSES.filter((c) => c.id !== activeCourse.id).map((c) => {
                           const checked = comboCourseIds.includes(c.id);
                           return (
-                            <label
-                              key={c.id}
-                              className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] cursor-pointer hover:bg-emerald-50/60"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleComboCourse(c.id)}
-                                  className="rounded text-emerald-700 focus:ring-emerald-600"
-                                />
-                                <span className="truncate font-medium text-slate-800">{c.name}</span>
-                              </div>
-                              <span className="text-slate-500 font-semibold shrink-0">₹{c.fee}</span>
+                            <label key={c.id} className="flex items-center justify-between gap-2 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-emerald-50/50">
+                              <span className="flex items-center gap-2">
+                                <input type="checkbox" checked={checked} onChange={() => toggleComboCourse(c.id)} className="accent-emerald-700" />
+                                <span className="font-medium text-slate-800">{c.name}</span>
+                              </span>
+                              <span className="font-bold text-emerald-700 shrink-0">₹{c.fee}</span>
                             </label>
                           );
                         })}
@@ -766,7 +900,7 @@
                   {!isGroupMode ? (
                     <>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">{t.nameLabel}</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">{t.nameLabel}</label>
                         <input
                           type="text"
                           required
@@ -776,9 +910,8 @@
                           className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
                         />
                       </div>
-
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">{t.emailLabel}</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">{t.emailLabel}</label>
                         <input
                           type="email"
                           required
@@ -791,9 +924,8 @@
                           ✉ Certificate will be delivered to this email ID &amp; available for instant PDF download.
                         </p>
                       </div>
-
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">{t.phoneLabel}</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">{t.phoneLabel}</label>
                         <input
                           type="tel"
                           value={learnerPhone}
@@ -807,27 +939,71 @@
                     <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="block text-[11px] font-extrabold text-indigo-950">
-                          Group Candidates Roster (Min 10 Required)
+                          Group Registration (Min 2 Students Required)
                         </label>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-bold text-indigo-800">Count:</span>
-                          <input
-                            type="number"
-                            min="10"
-                            max="200"
-                            value={candidateCount}
-                            onChange={(e) => setCandidateCount(Math.max(10, Number(e.target.value) || 10))}
-                            className="w-14 border border-indigo-300 rounded-lg px-2 py-0.5 text-[11px] font-bold bg-white text-center outline-none"
-                          />
-                        </div>
+                        <button
+                          type="button"
+                          onClick={addGroupStudentRow}
+                          className="text-[10px] font-bold bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1 rounded-lg"
+                        >
+                          + Add Student
+                        </button>
                       </div>
-                      <p className="text-[10px] text-indigo-800">
-                        Enter Name, Email &amp; Phone for all {candidateCount} students below. Certificates will be issued to each registered email ID.
-                      </p>
-                      <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={orgName}
+                          onChange={(e) => setOrgName(e.target.value)}
+                          placeholder="Company / Institution Name (Optional)"
+                          className="w-full border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs bg-white outline-none focus:ring-1 focus:ring-indigo-600 sm:col-span-2"
+                        />
+                        <input
+                          type="text"
+                          required
+                          value={coordinatorName}
+                          onChange={(e) => setCoordinatorName(e.target.value)}
+                          placeholder="Coordinator Name *"
+                          className="w-full border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs bg-white outline-none focus:ring-1 focus:ring-indigo-600"
+                        />
+                        <input
+                          type="email"
+                          required
+                          value={coordinatorEmail}
+                          onChange={(e) => setCoordinatorEmail(e.target.value)}
+                          placeholder="Coordinator Email *"
+                          className="w-full border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs bg-white outline-none focus:ring-1 focus:ring-indigo-600"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModel('company')}
+                          className={`py-1.5 rounded-lg border font-bold ${paymentModel === 'company' ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-700 border-indigo-200'}`}
+                        >
+                          Company Pays All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModel('individual')}
+                          className={`py-1.5 rounded-lg border font-bold ${paymentModel === 'individual' ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-700 border-indigo-200'}`}
+                        >
+                          Individual Students Pay
+                        </button>
+                      </div>
+
+                      <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                         {groupMembers.map((m, idx) => (
                           <div key={idx} className="bg-white border border-indigo-100 rounded-xl p-2 space-y-1.5">
-                            <p className="text-[10px] font-extrabold text-slate-500">Student #{idx + 1}</p>
+                            <div className="flex items-center justify-between">
+                              <p className="text-[10px] font-extrabold text-slate-500">Student #{idx + 1}</p>
+                              {groupMembers.length > 2 && (
+                                <button type="button" onClick={() => removeGroupStudentRow(idx)} className="text-[10px] font-bold text-rose-600 hover:underline">
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                             <input
                               type="text"
                               required
@@ -842,7 +1018,7 @@
                                 required
                                 value={m.email}
                                 onChange={(e) => updateGroupMember(idx, 'email', e.target.value)}
-                                placeholder="Email ID"
+                                placeholder="Unique Email ID"
                                 className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-600"
                               />
                               <input
@@ -859,132 +1035,107 @@
                     </div>
                   )}
 
-                  {/* Live Fee Preview on Front Page */}
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+                  {/* Live Fee Preview */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
                     <div>
-                      <p className="text-[11px] font-bold text-slate-700">
-                        {isGroupMode && isComboMode ? 'Group Combo (40% OFF)' : isGroupMode ? 'Group Discount (35% OFF)' : isComboMode ? 'Combo Course (25% OFF)' : 'Individual Course'}
+                      <p className="text-xs font-bold text-slate-800">
+                        {pricingSummary.discountPct > 0 ? `${pricingSummary.discountPct}% OFF Applied` : 'Standard Fee'}
                       </p>
-                      <p className="text-[10px] text-slate-500">
-                        {selectedCoursesList.length} course{selectedCoursesList.length > 1 ? 's' : ''} • {candidateCount} candidate{candidateCount > 1 ? 's' : ''}
+                      <p className="text-[11px] text-slate-500">
+                        {selectedCoursesList.length} course(s) • {candidateCount} student(s)
                       </p>
                     </div>
                     <div className="text-right">
-                      {pricingSummary.totalBase > FINAL_FEE && (
-                        <span className="text-[10px] line-through text-slate-400 mr-1.5">₹{pricingSummary.totalBase}</span>
+                      {pricingSummary.savings > 0 && (
+                        <p className="text-[11px] text-slate-400 line-through">₹{pricingSummary.totalBase}</p>
                       )}
-                      <span className="text-lg font-extrabold text-emerald-700">₹{FINAL_FEE}</span>
+                      <p className="text-lg font-extrabold text-emerald-700">₹{FINAL_FEE}</p>
                     </div>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm shadow transition-colors"
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg"
                   >
-                    {t.startBtn}
+                    {isGroupMode ? `Register Group & Generate Coupons (₹${FINAL_FEE})` : t.startBtn}
                   </button>
                 </form>
               </div>
             )}
 
-            {/* LEARN: 15 VISUAL SLIDES */}
+            {/* LEARN (15 SLIDES WITH QUIZ LOCK) */}
             {step === 'learn' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-3 h-fit">
+              <div className="max-w-4xl mx-auto space-y-5">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold text-emerald-700 uppercase">{activeCourse.name}</p>
-                    <div className="flex justify-between text-xs text-slate-500 mt-2 mb-1">
-                      <span>Progress</span>
-                      <span>{progressPct}%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 rounded-full h-2">
-                      <div className="bg-emerald-600 h-2 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
-                    </div>
+                    <h2 className="font-bold text-base text-slate-900">{activeCourse.name}</h2>
+                    <p className="text-xs text-slate-500">
+                      Progress: {completedLessons.length} / {activeCourse.lessons.length} slides ({progressPct}%)
+                    </p>
                   </div>
-                  <div className="max-h-[420px] overflow-y-auto space-y-1 pr-1">
-                    {activeCourse.lessons.map((l, idx) => {
-                      const done = completedLessons.includes(idx);
-                      const active = activeLessonIdx === idx;
-                      return (
-                        <button
-                          key={idx}
-                          onClick={() => setActiveLessonIdx(idx)}
-                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between gap-2 ${
-                            active ? 'bg-emerald-700 text-white' : 'hover:bg-slate-50 text-slate-700'
-                          }`}
-                        >
-                          <span className="truncate">{l.title}</span>
-                          {done && <span className={active ? 'text-emerald-200' : 'text-emerald-600'}>✓</span>}
-                        </button>
-                      );
-                    })}
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setStep('home')} className="text-xs font-semibold text-slate-600 px-3 py-1.5 rounded-xl bg-slate-100">
+                      ← Home
+                    </button>
+                    <button
+                      disabled={!allLessonsDone}
+                      onClick={() => { prepareShuffledQuiz(); setAnswers({}); setQuizSubmitted(false); setStep('quiz'); }}
+                      className={`text-xs font-bold px-4 py-2 rounded-xl ${allLessonsDone ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
+                    >
+                      {allLessonsDone ? 'Start Quiz (40 Qs) →' : `Complete All ${activeCourse.lessons.length} Slides`}
+                    </button>
                   </div>
-                  <button
-                    disabled={completedLessons.length < activeCourse.lessons.length}
-                    onClick={() => { prepareShuffledQuiz(); setStep('quiz'); }}
-                    className={`w-full font-bold py-2.5 rounded-xl text-xs transition-colors ${
-                      completedLessons.length < activeCourse.lessons.length
-                        ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                        : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    }`}
-                  >
-                    {completedLessons.length < activeCourse.lessons.length
-                      ? `🔒 Complete All 15 Slides to Unlock Quiz (${completedLessons.length}/15)`
-                      : 'Start Quiz (40 Qs) →'}
-                  </button>
                 </div>
 
-                <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-                  <div className="p-6 text-white relative" style={{ background: `linear-gradient(135deg, ${currentLesson.accent}, #0f172a)` }}>
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
-                          Visual Learning Slide {currentLesson.num} of 15 • Est. 2 mins (30 mins total)
-                        </span>
-                        <h2 className="text-xl sm:text-2xl font-extrabold mt-3">{currentLesson.title}</h2>
-                      </div>
-                      <svg className="w-16 h-16 shrink-0 opacity-90" viewBox="0 0 64 64" fill="none">
-                        <circle cx="32" cy="32" r="28" stroke="white" strokeWidth="3" strokeOpacity="0.4" />
-                        <path d="M22 33l7 7 14-16" stroke="#fde047" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                  <div className="bg-emerald-600 h-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
+                </div>
+
+                <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                  <div className="p-6 text-white flex items-center justify-between gap-4" style={{ background: `linear-gradient(135deg, ${currentLesson.accent}, #0f172a)` }}>
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-widest opacity-80">
+                        Slide {currentLesson.num} of {activeCourse.lessons.length}
+                      </span>
+                      <h3 className="text-xl sm:text-2xl font-extrabold mt-1">{currentLesson.title}</h3>
+                    </div>
+                    <div className="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center font-extrabold text-2xl shrink-0">
+                      {currentLesson.num}
                     </div>
                   </div>
 
-                  <div className="p-6 space-y-5">
-                    <p className="text-slate-700 text-sm sm:text-base leading-relaxed">{currentLesson.summary}</p>
-                    <ul className="space-y-2">
+                  <div className="p-6 space-y-4">
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{currentLesson.summary}</p>
+                    <div className="space-y-2">
                       {currentLesson.points.map((pt, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3">
-                          <span className="text-emerald-600 font-bold">✓</span>
+                        <div key={i} className="flex items-start gap-2.5 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 text-xs sm:text-sm text-slate-800">
+                          <span className="text-emerald-700 font-extrabold">✓</span>
                           <span>{pt}</span>
-                        </li>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                       <button
                         disabled={activeLessonIdx === 0}
                         onClick={() => setActiveLessonIdx((i) => Math.max(0, i - 1))}
-                        className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 disabled:opacity-40"
+                        className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-40"
                       >
                         ← Previous
                       </button>
 
                       <button
                         onClick={() => {
-                          if (!completedLessons.includes(activeLessonIdx)) {
-                            setCompletedLessons((prev) => [...prev, activeLessonIdx]);
-                          }
+                          setCompletedLessons((prev) => (prev.includes(activeLessonIdx) ? prev : [...prev, activeLessonIdx]));
                           if (activeLessonIdx < activeCourse.lessons.length - 1) {
                             setActiveLessonIdx((i) => i + 1);
                           } else {
-                            prepareShuffledQuiz();
-                            setStep('quiz');
+                            notify('All 15 slides completed! You can now start the Quiz.');
                           }
                         }}
-                        className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow"
+                        className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow"
                       >
-                        {activeLessonIdx < activeCourse.lessons.length - 1 ? 'Mark Complete & Next →' : 'Proceed to Quiz →'}
+                        {activeLessonIdx < activeCourse.lessons.length - 1 ? 'Mark Complete & Next →' : 'Mark Final Slide Complete ✓'}
                       </button>
                     </div>
                   </div>
@@ -1071,9 +1222,9 @@
                     ) : (
                       <button
                         onClick={() => { setAnswers({}); setQuizSubmitted(false); prepareShuffledQuiz(); }}
-                        className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
+                        className="bg-slate-900 text-white font-bold px-6 py-2.5 rounded-xl text-sm"
                       >
-                        Retake Quiz (New Shuffle)
+                        Retake Quiz
                       </button>
                     )}
                   </div>
@@ -1092,122 +1243,137 @@
                   <p className="text-xs text-slate-500">{activeCourse.name}</p>
                 </div>
 
-                {/* Combo Offer & Group Discount Builder */}
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-emerald-900 uppercase tracking-wide">
-                      Combo &amp; Group Offers
-                    </p>
-                    <span className="text-[11px] font-bold bg-white text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-                      25% Combo • 35% Group (10+) • 40% Group Combo
-                    </span>
-                  </div>
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700">Amount Payable</span>
+                  <span className="text-2xl font-extrabold text-emerald-700">₹{FINAL_FEE}</span>
+                </div>
 
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Number of Candidates (Min 10 for Group Discount)
-                    </label>
+                {pricingSummary.discountPct === 0 && (
+                  <div className="flex gap-2">
                     <input
-                      type="number"
-                      min="1"
-                      max="500"
-                      value={candidateCount}
-                      onChange={(e) => setCandidateCount(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full border border-emerald-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:ring-2 focus:ring-emerald-600"
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="Promo code (INLEAD10 / STUDENT20 / COMBO50)"
+                      className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase outline-none focus:ring-2 focus:ring-emerald-600"
                     />
+                    <button type="button" onClick={handleApplyCoupon} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                      Apply
+                    </button>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Add Courses from Any Department for Combo Offer ({selectedCoursesList.length} selected)
-                    </label>
-                    <div className="max-h-36 overflow-y-auto border border-emerald-200 rounded-xl bg-white divide-y divide-slate-100">
-                      {COURSES.filter((c) => c.id !== activeCourse.id).map((c) => {
-                        const checked = comboCourseIds.includes(c.id);
-                        return (
-                          <label
-                            key={c.id}
-                            className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] cursor-pointer hover:bg-emerald-50/50"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleComboCourse(c.id)}
-                                className="rounded text-emerald-700 focus:ring-emerald-600"
-                              />
-                              <span className="truncate font-medium text-slate-800">{c.name}</span>
-                            </div>
-                            <span className="text-slate-500 font-semibold shrink-0">₹{c.fee}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Promo code (INLEAD10, STUDENT20)"
-                    className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                  <button type="button" onClick={handleApplyCoupon} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                    Apply
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-                  <div>
-                    <span className="text-sm font-semibold text-slate-700">Total Payable Fee</span>
-                    <p className="text-[11px] text-slate-500">
-                      {selectedCoursesList.length} course{selectedCoursesList.length > 1 ? 's' : ''} × {candidateCount} candidate{candidateCount > 1 ? 's' : ''}
-                    </p>
-                    {pricingSummary.discountLabel && (
-                      <p className="text-[11px] text-emerald-700 font-bold">{pricingSummary.discountLabel}</p>
-                    )}
-                    {appliedCoupon && <p className="text-[11px] text-indigo-700 font-bold">Coupon {appliedCoupon.code}: {appliedCoupon.label}</p>}
-                  </div>
-                  <div className="text-right">
-                    {pricingSummary.totalBase > FINAL_FEE && (
-                      <span className="text-xs line-through text-slate-400 mr-2">₹{pricingSummary.totalBase}</span>
-                    )}
-                    <span className="text-2xl font-extrabold text-slate-900">₹{FINAL_FEE}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => window.open(RAZORPAY_LINK, '_blank', 'noopener,noreferrer')}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow"
+                <a
+                  href={RAZORPAY_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-center w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow"
                 >
-                  Pay Exact Amount ₹{FINAL_FEE} via Razorpay ↗
-                </button>
-                <p className="text-[11px] text-center text-slate-500">
-                  Please enter the exact amount <b>₹{FINAL_FEE}</b> on the Razorpay checkout page. Underpaid transactions will be invalidated during Admin verification.
-                </p>
+                  Open Razorpay &amp; Pay ₹{FINAL_FEE} ↗
+                </a>
 
-                <div className="border-t border-slate-100 pt-4 space-y-2.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Enter Razorpay Payment ID / UPI UTR (Required to Unlock Certificate)
-                  </label>
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <label className="block text-xs font-bold text-slate-700">Enter Razorpay Payment ID / UPI UTR</label>
                   <input
                     type="text"
                     value={utrInput}
                     onChange={(e) => setUtrInput(e.target.value)}
-                    placeholder="e.g., pay_ABC123456 or 432198765432"
+                    placeholder="e.g., pay_Pxxxxxxxxxxxx or 12-digit UTR"
                     className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                   <button
-                    type="button"
                     disabled={isPaying}
                     onClick={handleVerifyPayment}
-                    className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow"
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm"
                   >
-                    {isPaying ? 'Verifying Payment...' : 'I Have Paid — Unlock Certificate'}
+                    {isPaying ? 'Verifying...' : 'Verify Payment & Unlock Certificate →'}
                   </button>
+                </div>
+              </div>
+            )}
+
+            {/* GROUP COUPONS CONFIRMATION */}
+            {step === 'group-coupons' && lastGeneratedGroup && (
+              <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                      Group Registered — {lastGeneratedGroup.group.groupId}
+                    </span>
+                    <h2 className="text-xl font-bold text-slate-900 mt-2">Unique Student Coupons Generated</h2>
+                    <p className="text-xs text-slate-500">
+                      {lastGeneratedGroup.group.orgName} • Coordinator: {lastGeneratedGroup.group.coordinatorName} ({lastGeneratedGroup.group.coordinatorEmail})
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep('home')}
+                    className="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl"
+                  >
+                    ← Back to Home
+                  </button>
+                </div>
+
+                {lastGeneratedGroup.group.paymentModel === 'company' && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-amber-950">
+                      <p className="font-bold">Total Group Payable: ₹{lastGeneratedGroup.group.totalFee} ({lastGeneratedGroup.group.discountPct}% OFF)</p>
+                      <p>Coupons start as <b>Reserved</b> and activate once the coordinator completes group payment via Razorpay.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const gid = lastGeneratedGroup.group.groupId;
+                        const updatedCoupons = coupons.map((c) => (c.groupId === gid ? { ...c, status: 'Active' } : c));
+                        const updatedGroups = groups.map((g) => (g.groupId === gid ? { ...g, status: 'Paid (Coupons Active)' } : g));
+                        saveCoupons(updatedCoupons);
+                        saveGroups(updatedGroups);
+                        setLastGeneratedGroup({
+                          group: { ...lastGeneratedGroup.group, status: 'Paid (Coupons Active)' },
+                          coupons: lastGeneratedGroup.coupons.map((c) => ({ ...c, status: 'Active' }))
+                        });
+                        window.open(RAZORPAY_LINK, '_blank', 'noopener,noreferrer');
+                        notify('All group coupons activated (demo). Verify payment via webhook in production.');
+                      }}
+                      className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-xl"
+                    >
+                      Pay ₹{lastGeneratedGroup.group.totalFee} &amp; Activate Coupons
+                    </button>
+                  </div>
+                )}
+
+                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                      <tr>
+                        <th className="px-3 py-2.5">Student</th>
+                        <th className="px-3 py-2.5">Unique Coupon</th>
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5">Email</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {lastGeneratedGroup.coupons.map((c) => (
+                        <tr key={c.code}>
+                          <td className="px-3 py-2.5 font-semibold">{c.studentName}<br /><span className="text-[10px] text-slate-400">{c.email}</span></td>
+                          <td className="px-3 py-2.5 font-mono font-extrabold text-indigo-700">{c.code}</td>
+                          <td className="px-3 py-2.5">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : c.status === 'Redeemed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'}`}>
+                              {c.status}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <a
+                              href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(`Your InLead Academy Unique Coupon: ${c.code}`)}&body=${encodeURIComponent(`Dear ${c.studentName},\n\nYour unique one-time InLead Academy coupon code is: ${c.code}\nRegistered Email: ${c.email}\nCourses: ${c.courseNames.join(', ')}\nDiscount: ${c.discountPct}% OFF\nExpiry: ${c.expiry}\n\nLogin at ${window.location.href} using your email and coupon code.\n\nBest regards,\nInLead Management Services`)}`}
+                              className="text-indigo-700 font-bold hover:underline"
+                            >
+                              Send Email →
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -1252,20 +1418,6 @@
                   </div>
                 </div>
 
-                <div className="no-print max-w-4xl mx-auto bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-indigo-900 font-medium">
-                    ✉ Ready to deliver your verified certificate to <b>{learnerEmail}</b> (and you can also download the PDF below).
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleEmailCertificate}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow"
-                  >
-                    Send to {learnerEmail}
-                  </button>
-                </div>
-
-                {/* Premium Gold & Emerald Certificate */}
                 <div className="print-cert max-w-4xl mx-auto bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/70 border-[10px] border-double border-emerald-900 rounded-3xl p-8 sm:p-12 shadow-2xl text-center space-y-5 relative overflow-hidden">
                   <div className="space-y-1">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center font-extrabold text-lg border-2 border-amber-400">
@@ -1356,28 +1508,31 @@
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-bold text-lg text-slate-900">InLead Admin Dashboard</h2>
-                    <p className="text-xs text-slate-500">Track issued certificates, payment references, and revenue.</p>
+                    <p className="text-xs text-slate-500">Monitor group registrations, unique coupons, certificates, and revenue.</p>
                   </div>
                   <div className="flex gap-2">
+                    <button onClick={handleExportCouponsCSV} className="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl">Export Coupons CSV</button>
                     <button onClick={() => setStep('home')} className="text-xs font-bold bg-slate-100 px-4 py-2 rounded-xl">← Portal</button>
                     <button onClick={() => { setIsAdmin(false); setStep('home'); }} className="text-xs font-bold bg-rose-50 text-rose-700 px-4 py-2 rounded-xl">Logout</button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                    <p className="text-xs text-slate-500 font-semibold">Total Courses</p>
-                    <p className="text-2xl font-extrabold text-slate-900 mt-1">{COURSES.length}</p>
+                    <p className="text-xs text-slate-500 font-semibold">Group Registrations</p>
+                    <p className="text-2xl font-extrabold text-slate-900 mt-1">{groups.length}</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500 font-semibold">Active Coupons</p>
+                    <p className="text-2xl font-extrabold text-emerald-700 mt-1">{coupons.filter((c) => c.status === 'Active').length}</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500 font-semibold">Redeemed Coupons</p>
+                    <p className="text-2xl font-extrabold text-indigo-700 mt-1">{coupons.filter((c) => c.status === 'Redeemed').length}</p>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
                     <p className="text-xs text-slate-500 font-semibold">Issued Certificates</p>
-                    <p className="text-2xl font-extrabold text-emerald-700 mt-1">{records.length}</p>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                    <p className="text-xs text-slate-500 font-semibold">Recorded Revenue</p>
-                    <p className="text-2xl font-extrabold text-indigo-700 mt-1">
-                      ₹{records.reduce((s, r) => s + (Number(r.feePaid) || 0), 0)}
-                    </p>
+                    <p className="text-2xl font-extrabold text-slate-900 mt-1">{records.length}</p>
                   </div>
                 </div>
 
