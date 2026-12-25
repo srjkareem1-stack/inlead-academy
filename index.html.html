@@ -213,12 +213,14 @@
       const [studentLoginCoupon, setStudentLoginCoupon] = useState('');
       const [lastGeneratedGroup, setLastGeneratedGroup] = useState(null);
       const [activeGroupDiscountPct, setActiveGroupDiscountPct] = useState(0);
+
       const [activeLessonIdx, setActiveLessonIdx] = useState(0);
       const [completedLessons, setCompletedLessons] = useState([]);
       const [shuffledQuiz, setShuffledQuiz] = useState([]);
       const [answers, setAnswers] = useState({});
       const [quizSubmitted, setQuizSubmitted] = useState(false);
       const [timeLeft, setTimeLeft] = useState(30 * 60);
+      const [enrolledCourseIds, setEnrolledCourseIds] = useState([]);
 
       const [couponInput, setCouponInput] = useState('');
       const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -240,6 +242,63 @@
         try { return JSON.parse(localStorage.getItem('inlead_academy_records') || '[]'); } catch { return []; }
       });
 
+      const [toast, setToast] = useState('');
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3500);
+      };
+
+      const getProgressKey = (email, courseId) => {
+        const cleanEmail = (email || 'guest').trim().toLowerCase();
+        return `inlead_prog_${cleanEmail}__${courseId}`;
+      };
+
+      const saveCourseProgress = (email, courseId, patch) => {
+        if (!email || !courseId) return;
+        const key = getProgressKey(email, courseId);
+        let existing = {};
+        try { existing = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+        const next = { ...existing, ...patch, updatedAt: Date.now() };
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+      };
+
+      const loadCourseProgress = (email, courseId) => {
+        if (!email || !courseId) return {};
+        try { return JSON.parse(localStorage.getItem(getProgressKey(email, courseId)) || '{}'); } catch { return {}; }
+      };
+
+      const openCourseWorkspace = (courseId, emailOverride) => {
+        const targetEmail = (emailOverride || learnerEmail || 'guest').trim().toLowerCase();
+        const saved = loadCourseProgress(targetEmail, courseId);
+        setSelectedCourseId(courseId);
+        setCompletedLessons(Array.isArray(saved.completedLessons) ? saved.completedLessons : []);
+        setActiveLessonIdx(typeof saved.activeLessonIdx === 'number' ? saved.activeLessonIdx : 0);
+        setAnswers(saved.answers && typeof saved.answers === 'object' ? saved.answers : {});
+        setQuizSubmitted(Boolean(saved.quizSubmitted));
+        setIsPaid(Boolean(saved.isPaid));
+        setPaymentId(saved.paymentId || '');
+        setCertId(saved.certId || '');
+        if (Array.isArray(saved.shuffledQuiz) && saved.shuffledQuiz.length > 0) {
+          setShuffledQuiz(saved.shuffledQuiz);
+        } else {
+          const courseObj = COURSES.find((c) => c.id === courseId) || COURSES[0];
+          const qs = [...courseObj.quiz]
+            .sort(() => Math.random() - 0.5)
+            .map((q) => {
+              const opts = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
+              opts.sort(() => Math.random() - 0.5);
+              return {
+                q: q.q.replace(/^Q\d+\.\s*/i, ''),
+                options: opts.map((o) => o.text),
+                answer: opts.findIndex((o) => o.isCorrect)
+              };
+            });
+          setShuffledQuiz(qs);
+          saveCourseProgress(targetEmail, courseId, { shuffledQuiz: qs });
+        }
+        setTimeLeft(30 * 60);
+      };
+
       useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const qEmail = params.get('email');
@@ -250,12 +309,6 @@
           notify('Coupon & Email loaded from your link! Click "Activate & Start" to begin.');
         }
       }, []);
-
-      const [toast, setToast] = useState('');
-      const notify = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 3500);
-      };
 
       const t = UI_TEXT[lang];
       const filteredCourses = useMemo(() => {
@@ -364,7 +417,7 @@
           savings: Math.max(0, totalBase - afterOffer),
           finalTotal: Math.max(1, afterOffer)
         };
-      }, [selectedCoursesList, candidateCount, isComboMode, isGroupMode, appliedCoupon]);
+      }, [selectedCoursesList, candidateCount, isComboMode, isGroupMode, activeGroupDiscountPct, appliedCoupon]);
 
       const FINAL_FEE = pricingSummary.finalTotal;
 
@@ -388,6 +441,7 @@
             };
           });
         setShuffledQuiz(qs);
+        saveCourseProgress(learnerEmail, activeCourse.id, { shuffledQuiz: qs });
         setTimeLeft(activeCourse.quizMinutes * 60);
       };
 
@@ -454,7 +508,7 @@
             courseIds,
             courseNames,
             discountPct: pricingSummary.discountPct,
-            status: paymentModel === 'company' ? 'Reserved' : 'Active',
+            status: 'Active',
             expiry,
             createdAt: new Date().toISOString()
           }));
@@ -482,17 +536,21 @@
           return;
         }
         if (!learnerName.trim() || !learnerEmail.trim()) return notify('Please enter your full name and email.');
-        setCompletedLessons([]);
-        setActiveLessonIdx(0);
-        setAnswers({});
-        setQuizSubmitted(false);
+        const cleanEmail = learnerEmail.trim().toLowerCase();
+        const assignedIds = selectedCoursesList.map((c) => c.id);
+        setEnrolledCourseIds(assignedIds);
         setIsPaid(false);
         setPaymentId('');
         setUtrInput('');
         setAppliedCoupon(null);
         setCouponInput('');
-        prepareShuffledQuiz();
-        setStep('learn');
+        if (assignedIds.length >= 2) {
+          setStep('dashboard');
+          notify(`Welcome ${learnerName}! Choose a course from your Enrolled Courses Dashboard.`);
+        } else {
+          openCourseWorkspace(assignedIds[0], cleanEmail);
+          setStep('learn');
+        }
       };
 
       const handleStudentCouponRedeem = (e) => {
@@ -515,17 +573,20 @@
         setLearnerName(coupon.studentName);
         setLearnerEmail(coupon.email);
         setLearnerPhone(coupon.phone || '');
-        if (coupon.courseIds?.length) setSelectedCourseId(coupon.courseIds[0]);
-        setComboCourseIds(coupon.courseIds?.slice(1) || []);
+        const assignedIds = coupon.courseIds?.length ? coupon.courseIds : [COURSES[0].id];
+        setEnrolledCourseIds(assignedIds);
+        setSelectedCourseId(assignedIds[0]);
+        setComboCourseIds(assignedIds.slice(1));
         setActiveGroupDiscountPct(coupon.discountPct || 0);
         setCandidateCount(1);
-        setCompletedLessons([]);
-        setActiveLessonIdx(0);
-        setAnswers({});
-        setQuizSubmitted(false);
-        prepareShuffledQuiz();
-        setStep('learn');
-        notify(`Welcome ${coupon.studentName}! Coupon ${code} redeemed (${coupon.discountPct}% OFF applied at payment).`);
+        if (assignedIds.length >= 2) {
+          setStep('dashboard');
+          notify(`Welcome ${coupon.studentName}! Coupon ${code} redeemed — ${assignedIds.length} combo courses unlocked.`);
+        } else {
+          openCourseWorkspace(assignedIds[0], coupon.email);
+          setStep('learn');
+          notify(`Welcome ${coupon.studentName}! Coupon ${code} redeemed (${coupon.discountPct}% OFF applied at payment).`);
+        }
       };
 
       const handleExportCouponsCSV = () => {
@@ -564,6 +625,12 @@
           setCertId(cid);
           setIsPaid(true);
           setIsPaying(false);
+          saveCourseProgress(learnerEmail, activeCourse.id, {
+            isPaid: true,
+            paymentId: ref,
+            certId: cid,
+            score: scoreData.percent
+          });
           saveRecord({
             certId: cid,
             name: learnerName,
@@ -681,6 +748,15 @@
                   <span className="hidden sm:inline text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full truncate max-w-[140px]">
                     {learnerName}
                   </span>
+                )}
+                {enrolledCourseIds.length >= 2 && step !== 'home' && step !== 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setStep('dashboard')}
+                    className="text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-1.5 rounded-full"
+                  >
+                    My Courses ({enrolledCourseIds.length})
+                  </button>
                 )}
                 <button
                   type="button"
@@ -959,15 +1035,16 @@
                     <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="block text-[11px] font-extrabold text-indigo-950">
-                          Group Registration (Min 2 Students Required)
+                          Group Size (Min 2 to 100 Students)
                         </label>
-                        <button
-                          type="button"
-                          onClick={addGroupStudentRow}
-                          className="text-[10px] font-bold bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1 rounded-lg"
-                        >
-                          + Add Student
-                        </button>
+                        <input
+                          type="number"
+                          min="2"
+                          max="100"
+                          value={candidateCount}
+                          onChange={(e) => setCandidateCount(Math.max(2, Math.min(100, Number(e.target.value) || 2)))}
+                          className="w-20 border border-indigo-300 rounded-lg px-2 py-1 text-xs font-extrabold text-center bg-white outline-none focus:ring-1 focus:ring-indigo-600"
+                        />
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -1052,6 +1129,13 @@
                           </div>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        onClick={addGroupStudentRow}
+                        className="w-full text-[11px] font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 py-1.5 rounded-lg"
+                      >
+                        + Add Another Student
+                      </button>
                     </div>
                   )}
 
@@ -1083,7 +1167,196 @@
               </div>
             )}
 
-            {/* LEARN (15 SLIDES WITH QUIZ LOCK) */}
+            {/* MY ENROLLED COURSES DASHBOARD */}
+            {step === 'dashboard' && (
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                  <div>
+                    <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                      My Enrolled Courses Dashboard
+                    </span>
+                    <h2 className="text-2xl font-extrabold text-slate-900 mt-2">
+                      Welcome, {learnerName}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {learnerEmail} • Each course has its own independent 15-slide reading lock, 40-question shuffled quiz, payment status, and QR-verified certificate.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep('home')}
+                    className="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl"
+                  >
+                    ← Back to Home
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {enrolledCourseIds.map((cid) => {
+                    const course = COURSES.find((c) => c.id === cid);
+                    if (!course) return null;
+                    const prog = loadCourseProgress(learnerEmail, cid);
+                    const doneSlides = Array.isArray(prog.completedLessons) ? prog.completedLessons.length : 0;
+                    const totalSlides = course.lessons.length;
+                    const slidePct = Math.round((doneSlides / totalSlides) * 100);
+                    const quizDone = Boolean(prog.quizSubmitted);
+                    const quizScore = typeof prog.score === 'number' ? prog.score : null;
+                    const paid = Boolean(prog.isPaid);
+                    const unlockedCert = Boolean(prog.certId);
+
+                    return (
+                      <div key={cid} className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-extrabold text-base text-slate-900 leading-snug">{course.name}</h3>
+                            <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${unlockedCert ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                              {unlockedCert ? 'Certified' : quizDone ? `Quiz: ${quizScore ?? 0}%` : 'In Progress'}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                              <span>Learning Slides</span>
+                              <span>{doneSlides} / {totalSlides} ({slidePct}%)</span>
+                            </div>
+                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                              <div className="bg-emerald-600 h-full transition-all" style={{ width: `${slidePct}%` }} />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                            <div className={`p-2 rounded-xl border ${doneSlides >= totalSlides ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                              <p className="font-bold">Learn</p>
+                              <p>{doneSlides}/{totalSlides}</p>
+                            </div>
+                            <div className={`p-2 rounded-xl border ${quizDone ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                              <p className="font-bold">Quiz (40 Qs)</p>
+                              <p>{quizDone ? `${quizScore ?? 0}%` : 'Pending'}</p>
+                            </div>
+                            <div className={`p-2 rounded-xl border ${paid ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                              <p className="font-bold">Certificate</p>
+                              <p>{paid ? 'Ready' : 'Locked'}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => { openCourseWorkspace(cid, learnerEmail); setStep('learn'); }}
+                            className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 rounded-xl"
+                          >
+                            {doneSlides >= totalSlides ? 'Review Slides' : 'Learn (15 Slides)'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={doneSlides < totalSlides}
+                            onClick={() => { openCourseWorkspace(cid, learnerEmail); setStep('quiz'); }}
+                            className={`flex-1 text-xs font-bold py-2.5 rounded-xl ${doneSlides >= totalSlides ? 'bg-indigo-700 hover:bg-indigo-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
+                          >
+                            Quiz (40 Qs)
+                          </button>
+                          {paid && unlockedCert && (
+                            <button
+                              type="button"
+                              onClick={() => { openCourseWorkspace(cid, learnerEmail); setStep('certificate'); }}
+                              className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2.5 rounded-xl"
+                            >
+                              View / Download Certificate →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* GROUP COUPONS CONFIRMATION */}
+            {step === 'group-coupons' && lastGeneratedGroup && (
+              <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                      Group Registered — {lastGeneratedGroup.group.groupId}
+                    </span>
+                    <h2 className="text-xl font-bold text-slate-900 mt-2">Unique Student Coupons Generated</h2>
+                    <p className="text-xs text-slate-500">
+                      {lastGeneratedGroup.group.orgName} • Coordinator: {lastGeneratedGroup.group.coordinatorName} ({lastGeneratedGroup.group.coordinatorEmail})
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base = window.location.origin + window.location.pathname;
+                        const text = lastGeneratedGroup.coupons
+                          .map((c, i) => `${i + 1}. ${c.studentName} (${c.email}) | Code: ${c.code} | Link: ${base}?email=${encodeURIComponent(c.email)}&coupon=${encodeURIComponent(c.code)}`)
+                          .join('\n');
+                        navigator.clipboard?.writeText(text);
+                        notify('All student codes & direct Start Learning links copied!');
+                      }}
+                      className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl"
+                    >
+                      Copy All Codes &amp; Links
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep('home')}
+                      className="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl"
+                    >
+                      ← Back to Home
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                      <tr>
+                        <th className="px-4 py-3">Student</th>
+                        <th className="px-4 py-3">Coupon Code</th>
+                        <th className="px-4 py-3">Discount</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Direct Link / Email</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {lastGeneratedGroup.coupons.map((c) => {
+                        const base = window.location.origin + window.location.pathname;
+                        const directLink = `${base}?email=${encodeURIComponent(c.email)}&coupon=${encodeURIComponent(c.code)}`;
+                        return (
+                          <tr key={c.code}>
+                            <td className="px-4 py-3">
+                              <b>{c.studentName}</b><br />
+                              <span className="text-slate-400">{c.email}</span>
+                            </td>
+                            <td className="px-4 py-3 font-mono font-extrabold text-indigo-700">{c.code}</td>
+                            <td className="px-4 py-3 font-bold text-emerald-700">{c.discountPct}% OFF</td>
+                            <td className="px-4 py-3">
+                              <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800">
+                                {c.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <a
+                                href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('InLead Academy — Your Unique Start Learning Link & Code')}&body=${encodeURIComponent(`Hi ${c.studentName},\n\nYour unique discount code (${c.discountPct}% OFF) is: ${c.code}\nCourses: ${c.courseNames.join(', ')}\n\nClick here to start learning directly:\n${directLink}\n\nRegards,\nInLead Academy`)}`}
+                                className="text-indigo-700 font-bold hover:underline"
+                              >
+                                Send Email →
+                              </a>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* LEARN */}
             {step === 'learn' && (
               <div className="max-w-4xl mx-auto space-y-5">
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -1138,7 +1411,11 @@
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                       <button
                         disabled={activeLessonIdx === 0}
-                        onClick={() => setActiveLessonIdx((i) => Math.max(0, i - 1))}
+                        onClick={() => {
+                          const prevIdx = Math.max(0, activeLessonIdx - 1);
+                          setActiveLessonIdx(prevIdx);
+                          saveCourseProgress(learnerEmail, activeCourse.id, { activeLessonIdx: prevIdx });
+                        }}
                         className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-40"
                       >
                         ← Previous
@@ -1146,10 +1423,17 @@
 
                       <button
                         onClick={() => {
-                          setCompletedLessons((prev) => (prev.includes(activeLessonIdx) ? prev : [...prev, activeLessonIdx]));
-                          if (activeLessonIdx < activeCourse.lessons.length - 1) {
-                            setActiveLessonIdx((i) => i + 1);
-                          } else {
+                          const nextCompleted = completedLessons.includes(activeLessonIdx)
+                            ? completedLessons
+                            : [...completedLessons, activeLessonIdx];
+                          const nextIdx = activeLessonIdx < activeCourse.lessons.length - 1 ? activeLessonIdx + 1 : activeLessonIdx;
+                          setCompletedLessons(nextCompleted);
+                          setActiveLessonIdx(nextIdx);
+                          saveCourseProgress(learnerEmail, activeCourse.id, {
+                            completedLessons: nextCompleted,
+                            activeLessonIdx: nextIdx
+                          });
+                          if (activeLessonIdx >= activeCourse.lessons.length - 1) {
                             notify('All 15 slides completed! You can now start the Quiz.');
                           }
                         }}
@@ -1206,7 +1490,11 @@
                           <button
                             key={optIdx}
                             disabled={quizSubmitted}
-                            onClick={() => setAnswers((prev) => ({ ...prev, [idx]: optIdx }))}
+                            onClick={() => {
+                              const nextAnswers = { ...answers, [idx]: optIdx };
+                              setAnswers(nextAnswers);
+                              saveCourseProgress(learnerEmail, activeCourse.id, { answers: nextAnswers });
+                            }}
                             className={`text-left px-4 py-3 min-h-[46px] rounded-xl border text-xs sm:text-sm transition-all active:scale-[0.99] ${cls}`}
                           >
                             {opt}
@@ -1219,7 +1507,15 @@
 
                 {!quizSubmitted ? (
                   <button
-                    onClick={() => { setQuizSubmitted(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    onClick={() => {
+                      setQuizSubmitted(true);
+                      saveCourseProgress(learnerEmail, activeCourse.id, {
+                        quizSubmitted: true,
+                        score: scoreData.percent,
+                        answers
+                      });
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                     className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg"
                   >
                     Submit Quiz &amp; View Result
@@ -1312,40 +1608,29 @@
               </div>
             )}
 
-            {/* GROUP COUPONS CONFIRMATION */}
-            {step === 'group-coupons' && lastGeneratedGroup && (
-              <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
-                      Group Registered — {lastGeneratedGroup.group.groupId}
-                    </span>
-                    <h2 className="text-xl font-bold text-slate-900 mt-2">Unique Student Coupons Generated</h2>
-                    <p className="text-xs text-slate-500">
-                      {lastGeneratedGroup.group.orgName} • Coordinator: {lastGeneratedGroup.group.coordinatorName} ({lastGeneratedGroup.group.coordinatorEmail})
-                    </p>
-                  </div>
+            {/* CERTIFICATE */}
+            {step === 'certificate' && isPaid && (
+              <div className="space-y-5">
+                <div className="no-print flex flex-wrap items-center justify-between gap-3 max-w-4xl mx-auto">
+                  <button onClick={() => setStep('home')} className="text-xs font-bold bg-slate-200 px-4 py-2 rounded-xl">
+                    ← Back to Courses
+                  </button>
                   <div className="flex flex-wrap gap-2">
+                    <label className="cursor-pointer text-xs font-bold bg-white border border-slate-300 px-3 py-2 rounded-xl hover:bg-slate-50">
+                      Upload Signatory
+                      <input type="file" accept="image/*" onChange={handleSignatoryUpload} className="hidden" />
+                    </label>
                     <button
-                      type="button"
-                      onClick={() => {
-                        const base = window.location.origin + window.location.pathname;
-                        const text = lastGeneratedGroup.coupons
-                          .map((c, i) => `${i + 1}. ${c.studentName} (${c.email}) | Code: ${c.code} | Link: ${base}?email=${encodeURIComponent(c.email)}&coupon=${encodeURIComponent(c.code)}`)
-                          .join('\n');
-                        navigator.clipboard?.writeText(text);
-                        notify('All student codes & direct Start Learning links copied!');
-                      }}
-                      className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl"
+                      onClick={handleEmailCertificate}
+                      className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl shadow"
                     >
-                      Copy All Codes &amp; Links
+                      ✉ Email Certificate
                     </button>
                     <button
-                      type="button"
-                      onClick={() => setStep('home')}
-                      className="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl"
+                      onClick={() => window.print()}
+                      className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-xl shadow"
                     >
-                      ← Back to Home
+                      Download / Print PDF Certificate
                     </button>
                   </div>
                 </div>
