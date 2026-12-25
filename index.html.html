@@ -26,14 +26,14 @@
     const { useState, useMemo, useEffect } = React;
 
     const RAZORPAY_LINK = 'https://razorpay.me/@inleadmanagementservices';
-    // Razorpay Fixed Amount Payment Links (₹149, ₹199, ₹249, ₹299, ₹349, ₹399)
+    // Razorpay Fixed Amount Payment Links (LIVE MODE: ₹149, ₹199, ₹249, ₹299, ₹349, ₹399)
     const RAZORPAY_FIXED_LINKS = {
-      149: 'https://rzp.io/rzp/MNrRlIX',
-      199: 'https://rzp.io/rzp/AFY93mcf',
-      249: 'https://rzp.io/rzp/rh5SRdH',
-      299: 'https://rzp.io/rzp/HmJd4oz',
-      349: 'https://rzp.io/rzp/B6bEOuhK',
-      399: 'https://rzp.io/rzp/rQYdJIAO'
+      149: 'https://rzp.io/rzp/3xaZRLgi',
+      199: 'https://rzp.io/rzp/ttsFUc1',
+      249: 'https://rzp.io/rzp/O3hAKX8L',
+      299: 'https://rzp.io/rzp/vb790D5w',
+      349: 'https://rzp.io/rzp/l8fy6KR',
+      399: 'https://rzp.io/rzp/pApJu2O'
     };
 
     const getRazorpayUrl = (amount) => {
@@ -631,7 +631,11 @@
 
       const handleVerifyPayment = () => {
         const ref = utrInput.trim();
-        if (ref.length < 6) return notify('Enter your valid Razorpay Payment ID / UPI UTR (min 6 characters).');
+        const isRazorpayId = /^pay_[A-Za-z0-9]{10,18}$/.test(ref);
+        const isUpiUtr = /^\d{12}$/.test(ref);
+        if (!isRazorpayId && !isUpiUtr) {
+          return notify('Invalid Payment Reference! Enter a valid Razorpay Payment ID (e.g., pay_ABC123def456) or 12-digit UPI UTR number.');
+        }
         const alreadyUsed = records.some((r) => (r.paymentId || '').toLowerCase() === ref.toLowerCase());
         if (alreadyUsed) {
           return notify('This Payment ID / UTR has already been used for another certificate.');
